@@ -665,7 +665,7 @@ function arShot(b64,m){
     pose={...POSE,o:pose.o};ppc=null;
     if(m&&a.lay&&(a.mode==='aim'||a.mode==='set')){const V=m.slice(16,32),P=m.slice(32,48),[w,h]=fit(),b=a.box,[X,Y]=arAxes(a),c=along(along(a.lay.o,X,(.5-b.x-b.w/2)*w/100),Y,-(.5-b.y-b.h/2)*h/100),at=p=>{const q=mul(P,mul(V,p));return[(q[0]/q[3]+1)/2*all.width,(1-q[1]/q[3])/2*all.height]},p=at(c),e=at(along(c,X,w/200)),d=[e[0]-p[0],e[1]-p[1]];
       pose.x=clamp(p[0]/body.width,0,1);pose.y=clamp(p[1]/body.height,0,1);ppc=Math.hypot(...d)*2/w;pose.r=turn(Math.atan2(d[1],d[0])*180/Math.PI)}
-    a.s.end().catch(()=>{});note='촬영했습니다. 맞춘 뒤 저장하세요.';tab='body';grip='move';refresh();const p=$('p-body');p.scrollTo({left:p.scrollWidth})};
+    a.s.end().catch(()=>{});note='촬영했습니다.';tab='body';grip='move';refresh();const p=$('p-body');p.scrollTo({left:p.scrollWidth});keepShot()};
   im.onerror=()=>{if(ar===a){a.shooting=false;a.said='촬영하지 못했습니다. 다시 눌러 주세요.';arUi()}};im.src='data:image/jpeg;base64,'+b64}
 // Measured sizes kept on this device: numbers only
 const SIZES=KEY+'-sizes';let sizes=[];try{sizes=JSON.parse(localStorage.getItem(SIZES)||'[]').filter(r=>r&&(r.w>0||r.h>0))}catch{}
@@ -942,11 +942,15 @@ document.addEventListener('focusout',e=>{const o=e.target;if(o!==typing)return;t
 $('live').onclick=()=>{if(cam){stopCam();liveSay('');refresh()}else openCam()};
 $('camflip').onclick=()=>{facing=facing==='user'?'environment':'user';startCam()};
 // Keeps the current camera picture as the body photo, so it can be adjusted and saved
-$('camshot').onclick=()=>{const w=video.videoWidth,h=video.videoHeight;if(!w)return;body=mk(w,h);ppc=null;frame(body.getContext('2d'),w,h);stopCam();liveSay('');note='촬영했습니다. 도안을 기울이고 휘어 몸에 맞춰 보세요.';refresh();const p=$('p-body');p.scrollTo({left:p.scrollWidth})};
+$('camshot').onclick=()=>{const w=video.videoWidth,h=video.videoHeight;if(!w)return;body=mk(w,h);ppc=null;frame(body.getContext('2d'),w,h);stopCam();liveSay('');note='촬영했습니다.';refresh();const p=$('p-body');p.scrollTo({left:p.scrollWidth});keepShot()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&cam){stopCam();liveSay('화면을 벗어나서 카메라를 껐습니다.');refresh()}});
 for(const b of $('grip').children)if(b.dataset.grip)b.onclick=()=>{grip=b.dataset.grip;refresh()};
 $('posereset').onclick=()=>{pose={...POSE};refresh()};
-$('bodysave').onclick=()=>save(()=>{const c=mk(body.width,body.height),x=c.getContext('2d');const a=finished();x.drawImage(body,0,0);placed(x,c.width,c.height,a);if(scaled())sizeMarks(x,c.width,c.height,Math.max(c.width,c.height)/430,a);return blobOf(c,'image/jpeg',.93)},'tattoo-on-body.jpg');
+// The time goes in the name: Android refuses a file once about thirty share one name
+const bodySave=()=>save(()=>{const c=mk(body.width,body.height),x=c.getContext('2d');const a=finished();x.drawImage(body,0,0);placed(x,c.width,c.height,a);if(scaled())sizeMarks(x,c.width,c.height,Math.max(c.width,c.height)/430,a);return blobOf(c,'image/jpeg',.93)},`tattoo-${new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,19).replace(/\D/g,'')}.jpg`);
+$('bodysave').onclick=()=>bodySave();
+// A shot is kept at once, as it looked; changes made later need the save button
+async function keepShot(){await bodySave();if(!note.includes('못했습니다')){note=(window.TattooApp?'촬영해서 사진첩에 저장했습니다.':'촬영해서 저장했습니다.')+' 고친 뒤에는 다시 저장하세요.';ui()}}
 $('crop').onclick=()=>{cropping={...crop};showOrig=false;refresh();scrollTo(0,0)};
 $('cropno').onclick=()=>{cropping=null;refresh()};$('cropall').onclick=()=>{cropping={x:0,y:0,w:1,h:1};paint()};
 $('cropok').onclick=()=>{const c=cropping;cropping=null;cut(c);redo()};
