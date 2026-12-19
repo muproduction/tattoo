@@ -100,6 +100,19 @@ summary{cursor:pointer;min-height:46px;padding:11px 0;font-weight:600;margin-rig
 .key{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
 [hidden]{display:none!important}
 #pager{display:none}
+#arstart{width:100%}#arhelp{margin-top:12px}
+/* AR ruler: lies over the camera picture, so only the controls have a background */
+#ar{position:fixed;inset:0;z-index:9;background:none;color:#fff;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#arsay{position:absolute;left:12px;right:70px;top:max(12px,env(safe-area-inset-top,0px));margin:0;padding:11px 14px;min-height:46px;border-radius:14px;background:rgba(22,22,22,.86);color:#fff;font-size:15px}
+#arend{position:absolute;right:12px;top:max(12px,env(safe-area-inset-top,0px));width:46px;padding:0;background:rgba(22,22,22,.86)}
+#arx{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border:3px solid #fff;border-radius:50%;opacity:.55;box-shadow:0 0 0 1.5px rgba(0,0,0,.5),inset 0 0 0 1.5px rgba(0,0,0,.5);pointer-events:none}
+#arx::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff}
+#arx.on{border-color:var(--red);opacity:1}#arx.on::after{background:var(--red)}
+#arlen{position:absolute;left:0;top:0;padding:5px 12px;border-radius:16px;background:#161616;font-size:18px;white-space:nowrap;pointer-events:none}
+#artray{position:absolute;left:0;right:0;bottom:0;padding:12px 16px max(14px,env(safe-area-inset-bottom,0px));max-width:560px;margin:auto}
+#artray:has(#arfit:not([hidden])){background:rgba(22,22,22,.86);border-radius:22px 22px 0 0}
+#ardot{width:100%;min-height:60px;font-size:17px}
+#arsize{margin:0 0 4px;color:#fff;text-align:center;font-weight:600}
 /* Phone held upright: one screen like an app. Picture on top, controls as pages you swipe sideways, menu at the bottom */
 @media(max-width:559px),(max-width:859px) and (min-height:521px){
   body{overflow:hidden}
@@ -173,9 +186,14 @@ summary{cursor:pointer;min-height:46px;padding:11px 0;font-weight:600;margin-rig
 <p id="liveinfo" hidden></p>
 <div id="livehelp"><p>카메라 화면 위에 도안을 띄워 몸에 대 봅니다. 도안은 화면에 고정되어 몸을 따라가지 않습니다.</p>
 <p>몸 사진과 카메라 화면은 밖으로 보내지 않습니다.</p></div></section>
+<section data-label="AR 줄자"><h2>AR 줄자</h2>
+<div class="row"><button id="arstart" class="main">AR 줄자 켜기</button></div>
+<p id="arinfo" role="status" hidden></p>
+<div id="arhelp"><p>카메라로 몸 위의 길이를 재고, 잰 자리에 도안을 실제 크기로 띄웁니다.</p>
+<ul class="notes"><li>밝은 곳에서 폰을 30~50cm 떨어뜨려 천천히 움직이세요.</li><li>도안은 잰 자리에 멈춰 있습니다. 몸이 움직이면 다시 재세요.</li><li>잰 길이는 어림값입니다. 새기기 전에 자로 확인하세요.</li></ul></div></section>
 <section data-label="몸 사진"><h2>몸 사진</h2>
 <div class="row"><label class="pick main" id="bodypick"><span>몸 사진 넣기</span><input id="bodyfile" type="file" accept="image/*"></label><button id="bodysave" aria-label="합친 사진 저장"></button></div>
-<div id="fit"><div class="row" id="grip" role="group" aria-label="끌어서 할 일"><button data-grip="move">옮기기</button><button data-grip="tilt">기울이기</button><button data-grip="bend">휘기</button><button data-grip="size" aria-label="실제 크기 재기">재기</button><button id="posereset" aria-label="도안 위치와 모양을 처음으로">리셋</button></div>
+<div id="fit"><div class="row" id="grip" role="group" aria-label="끌어서 할 일"><button data-grip="move">옮기기</button><button data-grip="tilt">기울이기</button><button data-grip="bend">휘기</button><button id="posereset" aria-label="도안 위치와 모양을 처음으로">리셋</button></div>
 <div id="bodysl"></div></div></section>
 </div>
 <div class="panel" id="p-save" hidden>
@@ -197,6 +215,9 @@ summary{cursor:pointer;min-height:46px;padding:11px 0;font-weight:600;margin-rig
 </div>
 </div>
 </main>
+<div id="ar" hidden><p id="arsay" role="status"></p><button id="arend" aria-label="AR 줄자 끝내기"></button><i id="arx"></i><b id="arlen" hidden></b>
+<div id="artray"><button id="ardot" class="main">시작점 찍기</button>
+<div id="arfit" hidden><p id="arsize"></p><div id="arsl"></div><div class="row tiles"><button id="arfill">길이에 맞추기</button><button id="arturn">돌리기</button><button id="aragain">다시 재기</button></div></div></div></div>
 <script id="core">
 /*CONVERT: pure functions only, also run by _test/convert-test.js without a page*/
 function gauss(a,w,h,s){
@@ -381,14 +402,13 @@ try{Object.assign(st,known(JSON.parse(localStorage.getItem(KEY)||'{}')))}catch{}
 let full=null,crop={x:0,y:0,w:1,h:1},src=null,W=0,H=0,ink=null,ops=[],undone=[],texts=[],sel=-1;
 // Where the design sits on the body: place, size, turn, strength, tilt (degrees) and bend (-100..100)
 const POSE={x:.5,y:.5,s:45,r:0,o:85,tx:0,ty:0,bx:0,by:0};
-// ref: two points on the body photo whose real distance (cm) is known; on = the person has set it
-let ref=null,box=null,body=null,grip='move',pose={...POSE},tab='design',tool='pen',sample=true,showOrig=false,cropping=null,flip=false,checking=false,marks=null,note='',curId=null;
+let box=null,body=null,grip='move',pose={...POSE},tab='design',tool='pen',sample=true,showOrig=false,cropping=null,flip=false,checking=false,marks=null,note='',curId=null;
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
 const design=mk(1,1), layer=mk(1,1), view=$('view');
 const btns=(a,k)=>a.map(([v,n])=>`<button data-${k}="${v}">${n}</button>`).join('');
 const slider=([k,n,a,b,s=1])=>`<label class="s" id="l-${k}"><span>${n}</span><input type="range" id="${k}" min="${a}" max="${b}" step="${s}"><input class="num" id="o-${k}" type="text" inputmode="${a<0?'text':'decimal'}" autocomplete="off" aria-label="${n} 숫자로 입력"></label>`;
 // Line icons drawn with the text colour, so they follow pressed and normal states
-const IC={size:'<path d="M2 8h20v8H2zM6 8v3M10 8v4M14 8v3M18 8v4"/>',move:'<path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/>',tilt:'<path d="M5 3l14 4v10L5 21zM12 1.5v3M12 19.5v3"/>',bend:'<path d="M3 8q9-7 18 0v11q-9-7-18 0zM12 4.5v11"/>',
+const IC={ruler:'<path d="M2 8h20v8H2zM6 8v3M10 8v4M14 8v3M18 8v4"/>',close:'<path d="M5 5l14 14M19 5L5 19"/>',move:'<path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/>',tilt:'<path d="M5 3l14 4v10L5 21zM12 1.5v3M12 19.5v3"/>',bend:'<path d="M3 8q9-7 18 0v11q-9-7-18 0zM12 4.5v11"/>',
   camoff:'<path d="M2 2l20 20M9.5 4H15l2 3h3a2 2 0 0 1 2 2v9M18 20H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3M9.5 11a3.5 3.5 0 0 0 5 5"/>',camflip:'<path d="M20 11a8 8 0 0 0-14.5-4L3 9.5M3 4v5.5h5.5M4 13a8 8 0 0 0 14.5 4l2.5-2.5M21 20v-5.5h-5.5"/>',
   reset:'<path d="M3 3v5h5M3.5 8a9.5 9.5 0 1 1-1 5"/>',
   design:'<path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18z"/><path d="M2 2l7.6 7.6"/><circle cx="11" cy="11" r="2"/>',
@@ -409,7 +429,7 @@ const IC={size:'<path d="M2 8h20v8H2zM6 8v3M10 8v4M14 8v3M18 8v4"/>',move:'<path
   redo:'<path d="M21 7v6h-6M3 17a9 9 0 0 1 15-6.7L21 13"/>'};
 const ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 $('tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-controls="p-${k}">${ic(k)}<span>${n}</span></button>`).join('');
-for(const[id,k]of[['crop','crop'],['orig','orig'],['mirror','mirror'],['bg','bg'],['inv','inv'],['undo','undo'],['redoop','redo'],['reset','reset'],['camshot','body'],['bodysave','save'],['camflip','camflip'],['posereset','reset'],['save','save'],['a4','photo']])$(id).insertAdjacentHTML('afterbegin',ic(k));
+for(const[id,k]of[['crop','crop'],['orig','orig'],['mirror','mirror'],['bg','bg'],['inv','inv'],['undo','undo'],['redoop','redo'],['reset','reset'],['camshot','body'],['bodysave','save'],['camflip','camflip'],['posereset','reset'],['save','save'],['a4','photo'],['arstart','ruler'],['arend','close'],['arfill','ruler'],['arturn','camflip'],['aragain','reset']])$(id).insertAdjacentHTML('afterbegin',ic(k));
 for(const b of document.querySelectorAll('#grip [data-grip]'))b.insertAdjacentHTML('afterbegin',ic(b.dataset.grip));
 for(const id of['file','bodyfile'])$(id).parentElement.insertAdjacentHTML('afterbegin',ic('photo'));
 $('modes').innerHTML=MODES.map(([k,n])=>`<button data-mode="${k}"><canvas id="th-${k}" width="10" height="10"></canvas>${n}</button>`).join('');
@@ -418,8 +438,8 @@ $('fonts').innerHTML=FONTS.map(([f,n],i)=>`<button data-font="${i}" style="font-
 $('sliders').innerHTML=SL.map(slider).join('');$('sliders2').innerHTML=SL2.map(slider).join('');
 $('brushbox').innerHTML=slider(['brush','굵기',1,60]);
 $('size').innerHTML=slider(['cm','여백 포함 가로',2,60,.1]);
-$('textsl').innerHTML=slider(['tsize','크기',2,40])+slider(['trot','각도',-180,180]);
-$('bodysl').innerHTML=`<div data-grip="move">${slider(['bsize','도안 크기',3,150])+slider(['bcm','여백 포함 가로',2,60,.1])+slider(['brot','각도',-180,180])+slider(['bop','진하기',20,100])}</div><div data-grip="tilt">${slider(['btx','좌우 기울기',-75,75])+slider(['bty','상하 기울기',-75,75])}</div><div data-grip="bend">${slider(['bbx','좌우 휘기',-100,100])+slider(['bby','상하 휘기',-100,100])}</div><div data-grip="size"><p>신용카드처럼 길이를 아는 물건을 몸에 대고 찍은 사진에서, 주홍 점 두 개를 그 물건의 양끝에 맞추세요. 카드의 긴 변은 8.6cm입니다.</p>${slider(['reflen','기준 길이',1,30,.1])}</div>`;
+$('arsl').innerHTML=slider(['arcm','크기',1,40,.1]);$('textsl').innerHTML=slider(['tsize','크기',2,40])+slider(['trot','각도',-180,180]);
+$('bodysl').innerHTML=`<div data-grip="move">${slider(['bsize','도안 크기',3,150])+slider(['brot','각도',-180,180])+slider(['bop','진하기',20,100])}</div><div data-grip="tilt">${slider(['btx','좌우 기울기',-75,75])+slider(['bty','상하 기울기',-75,75])}</div><div data-grip="bend">${slider(['bbx','좌우 휘기',-100,100])+slider(['bby','상하 휘기',-100,100])}</div>`;
 $('checksl').innerHTML=slider(['minLine','가는 선 기준',.1,2,.1])+slider(['minGap','붙은 선 기준',.1,3,.1]);
 
 // Heavy work runs beside the page so sliders stay smooth; falls back to the page itself
@@ -472,7 +492,7 @@ function shaped(art){
   return shape={art,key,c,x:ox,y:oy}}
 function placed(x,w,h,art){const f=pose.s/100*w/art.width;x.save();x.globalCompositeOperation='multiply';x.globalAlpha=pose.o/100;x.translate(pose.x*w,pose.y*h);x.rotate(pose.r*Math.PI/180);x.scale(f,f);x.imageSmoothingQuality='high';const g=shaped(art);x.drawImage(g.c,-g.x,-g.y);x.restore()}
 let artCache=null;
-// Real size: the part that actually has ink (fractions of the picture), and the scale measured on the body photo
+// Real size: the part that actually has ink (fractions of the picture)
 const boxes=new WeakMap();
 function inkBox(art){
   if(boxes.has(art))return boxes.get(art);
@@ -480,21 +500,7 @@ function inkBox(art){
   const d=pixels(c),w=c.width,h=c.height;let a=w,b=h,e=-1,g=-1;for(let i=3,n=0;i<d.length;i+=4,n++)if(d[i]>20){const X=n%w,Y=n/w|0;if(X<a)a=X;if(X>e)e=X;if(Y<b)b=Y;if(Y>g)g=Y}
   const o=e<0?null:{x:a/w,y:b/h,w:(e-a+1)/w,h:(g-b+1)/h};boxes.set(art,o);return o}
 const real=o=>{const[a,b]=fit();return o?[o.w*a,o.h*b]:[a,b]};
-const measured=()=>!!(ref&&ref.on&&body&&!cam);
-const perCm=()=>Math.max(1,Math.hypot((ref.b[0]-ref.a[0])*body.width,(ref.b[1]-ref.a[1])*body.height)/ref.cm);
-function setSize(v){if(measured()){st.cm=clamp(v/100*body.width/perCm(),2,60);marks=null}else pose.s=clamp(v,3,150)}
 function pill(x,t,X,Y,px,w,h){x.save();const F=()=>x.font=`600 ${14*px}px "IBM Plex Sans KR","Malgun Gothic",sans-serif`;F();px*=Math.min(1,(w-4*px)/(x.measureText(t).width+16*px));F();const a=x.measureText(t).width+16*px,b=24*px;X=clamp(X,a/2+2*px,Math.max(a/2,w-a/2-2*px));Y=clamp(Y,b/2+2*px,h-b/2-2*px);x.fillStyle='#161616';x.beginPath();x.roundRect?x.roundRect(X-a/2,Y-b/2,a,b,b/2):x.rect(X-a/2,Y-b/2,a,b);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(t,X,Y+px);x.restore()}
-function bodySize(x,w,h,px){
-  if(measured()){const o=inkBox(artCache);if(o){const g=shaped(artCache),f=pose.s/100*w/artCache.width,q=pose.r*Math.PI/180,flat=g.c===artCache,c=g.c,W1=c.width,H1=c.height,L=flat?[o.x*W1,(o.x+o.w)*W1,o.y*H1,(o.y+o.h)*H1]:[0,W1,0,H1];let y=-1e9;for(const a of[L[0],L[1]])for(const b of[L[2],L[3]])y=Math.max(y,((a-g.x)*Math.sin(q)+(b-g.y)*Math.cos(q))*f);
-    const[a,b]=real(o);pill(x,`가로 ${a.toFixed(1)} × 세로 ${b.toFixed(1)}cm`,pose.x*w,pose.y*h+y+20*px,px,w,h)}}
-  if(grip==='size'&&ref){const A=[ref.a[0]*w,ref.a[1]*h],B=[ref.b[0]*w,ref.b[1]*h];x.save();x.lineCap='round';for(const[c,l]of[['#fff',6],['#ff5b4a',3]]){x.strokeStyle=c;x.lineWidth=l*px;x.beginPath();x.moveTo(...A);x.lineTo(...B);x.stroke()}
-    for(const p of[A,B]){x.beginPath();x.arc(...p,11*px,0,7);x.lineWidth=5*px;x.strokeStyle='#fff';x.stroke();x.lineWidth=3*px;x.strokeStyle='#ff5b4a';x.stroke();x.beginPath();x.arc(...p,2*px,0,7);x.fillStyle='#ff5b4a';x.fill()}x.restore();
-    pill(x,`기준 ${ref.cm.toFixed(1)}cm`,(A[0]+B[0])/2,(A[1]+B[1])/2+(Math.min(A[1],B[1])<45*px?28:-28)*px,px,w,h);
-    if(act&&act.k==='ref'){ // magnifier in the corner away from the point being dragged
-      const p=act.e==='a'?A:B,R=Math.min(58*px,w*.3,h*.3),X=p[0]<w/2?w-R-4*px:R+4*px,Y=p[1]<h/2?h-R-4*px:R+4*px;
-      x.save();x.beginPath();x.arc(X,Y,R,0,7);x.fillStyle='#fff';x.fill();x.save();x.clip();x.translate(X,Y);x.scale(4,4);x.translate(-p[0],-p[1]);x.drawImage(body,0,0);x.restore();
-      x.strokeStyle='#ff5b4a';x.lineWidth=1.5*px;x.beginPath();x.moveTo(X-R,Y);x.lineTo(X+R,Y);x.moveTo(X,Y-R);x.lineTo(X,Y+R);x.stroke();x.lineWidth=3*px;x.beginPath();x.arc(X,Y,R,0,7);x.stroke();x.restore()}}
-}
 /* live camera: works on an ordinary https address; claude.ai pages are not allowed to open the camera */
 const EXT='https://muproduction.github.io/tattoo/';
 let cam=null,facing='environment',raf=0;const video=document.createElement('video');video.playsInline=true;video.muted=true;video.setAttribute('playsinline','');
@@ -513,6 +519,86 @@ async function startCam(){
     else liveSay(e&&e.name==='NotAllowedError'?window.TattooApp?'카메라 사용이 막혀 있습니다. 휴대폰 설정의 앱 목록에서 타투 도안을 골라 카메라를 허용해 주세요.':'카메라 사용이 막혀 있습니다. 브라우저 주소창의 자물쇠 표시에서 카메라를 허용한 뒤 다시 눌러 주세요.':'카메라를 켜지 못했습니다. 카메라가 있는 기기에서, https 주소로 열었는지 확인해 주세요.')}
   refresh();
 }
+/* AR ruler: the phone's own AR (WebXR) finds where the spot in the middle of the screen is. Two spots give a length, and the design is laid there at its real size */
+let ar=null;
+const sub3=(a,b)=>a.map((v,i)=>v-b[i]),dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len3=a=>Math.hypot(...a),unit=a=>{const l=len3(a)||1;return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],along=(p,d,k)=>p.map((v,i)=>v+d[i]*k);
+const mul=(m,p)=>[0,1,2,3].map(i=>m[i]*p[0]+m[i+4]*p[1]+m[i+8]*p[2]+m[i+12]*(p.length>3?p[3]:1));
+function arNote(t,link){const p=$('arinfo');p.hidden=!t;$('arhelp').hidden=!!t;p.textContent=t;if(link){const a=document.createElement('a');a.href=link;a.textContent=link;a.style.color='#fff';a.target='_blank';a.rel='noopener';p.append(document.createElement('br'),a)}}
+async function startAr(){
+  if(ar)return;const link=EXT.slice(0,-1)+'#ar'; // without the last slash the Android app hands it to the browser
+  if(hosted||window.TattooApp){arNote((hosted?'이 Claude 페이지':'이 앱')+' 안에서는 AR을 켤 수 없습니다. 아래 주소를 안드로이드 폰의 크롬에서 열고, 도안 만들 사진도 거기에서 다시 넣어 주세요.',link);return}
+  const xr=navigator.xr;let ok=false;try{ok=!!xr&&await xr.isSessionSupported('immersive-ar')}catch{}
+  if(!ok){arNote(/iPhone|iPad/.test(navigator.userAgent)?'아이폰과 아이패드의 브라우저는 이 기능을 지원하지 않습니다.':'이 기기나 브라우저에서는 AR을 쓸 수 없습니다. AR을 지원하는 안드로이드 폰의 크롬에서 열어 주세요.');return}
+  if(cam){stopCam();liveSay('');refresh()}
+  let s;try{
+    s=await xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],optionalFeatures:['depth-sensing'],domOverlay:{root:$('ar')},depthSensing:{usagePreference:['cpu-optimized'],dataFormatPreference:['luminance-alpha','float32']}});
+    const gl=mk(1,1).getContext('webgl',{xrCompatible:true,alpha:true}),a=ar={s,gl,a:null,b:null,seen:[],turn:0,n:0};
+    s.addEventListener('end',()=>endAr(a));
+    s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl)});arGl(a);
+    a.space=await s.requestReferenceSpace('local');a.eye=await s.requestReferenceSpace('viewer');
+    a.hits=await s.requestHitTestSource({space:a.eye,entityTypes:['plane','point']});
+    arNote('');$('ar').hidden=false;arUi();s.requestAnimationFrame(arFrame);
+  }catch(e){if(s)s.end().catch(()=>{});ar=null;$('ar').hidden=true;
+    arNote(e&&e.name==='NotAllowedError'?'카메라나 AR 사용이 막혀 있습니다. 주소창 왼쪽의 표시를 눌러 권한을 허용한 뒤 다시 눌러 주세요.':"AR을 켜지 못했습니다. 플레이스토어에서 'AR용 Google Play 서비스'를 설치하거나 업데이트한 뒤 다시 눌러 주세요.")}
+}
+function endAr(a){if(ar!==a)return;ar=null;$('ar').hidden=true;const x=a.gl.getExtension('WEBGL_lose_context');if(x)x.loseContext();if(a.cm)arNote(`잰 길이는 ${a.cm.toFixed(1)}cm입니다.`+(a.set?` 도안 크기를 여백 포함 가로 ${fit()[0].toFixed(1)}cm로 바꿨고, 저장할 때도 이 크기로 나옵니다.`:''));refresh()}
+function arGl(a){
+  const g=a.gl,p=g.createProgram();for(const[t,c]of[[g.VERTEX_SHADER,'attribute vec4 p;attribute vec2 q;varying vec2 u;void main(){gl_Position=p;u=q;}'],[g.FRAGMENT_SHADER,'precision mediump float;varying vec2 u;uniform sampler2D t;uniform vec4 c;uniform float k;void main(){float r=length(u-.5);gl_FragColor=k<.5?texture2D(t,u)*c.a:k<1.5?c:c*(1.-smoothstep(.44,.5,r));}']]){const s=g.createShader(t);g.shaderSource(s,c);g.compileShader(s);g.attachShader(p,s)}
+  g.bindAttribLocation(p,0,'p');g.bindAttribLocation(p,1,'q');g.linkProgram(p);g.useProgram(p);a.c=g.getUniformLocation(p,'c');a.k=g.getUniformLocation(p,'k');
+  g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.enableVertexAttribArray(0);g.enableVertexAttribArray(1);g.vertexAttribPointer(0,4,g.FLOAT,false,24,0);g.vertexAttribPointer(1,2,g.FLOAT,false,24,16);
+  // Only the inked part of the design, on a square picture so it stays clean when shown small
+  const art=finished(),o=a.box=inkBox(art)||{x:0,y:0,w:1,h:1},t=mk(1024,1024),x=t.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(art,o.x*art.width,o.y*art.height,o.w*art.width,o.h*art.height,4,4,1016,1016);
+  g.bindTexture(g.TEXTURE_2D,g.createTexture());g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,t);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE)}
+// Corners arrive already projected: top left, top right, bottom left, bottom right
+function arQuad(a,v,kind,c){const g=a.gl,e=4/1024,m=kind?0:e,n=1-m,d=[];[[m,m],[n,m],[m,n],[n,n]].forEach((q,i)=>d.push(...v[i],...q));g.uniform4fv(a.c,c);g.uniform1f(a.k,kind);g.bufferData(g.ARRAY_BUFFER,new Float32Array(d),g.DYNAMIC_DRAW);g.drawArrays(g.TRIANGLE_STRIP,0,4)}
+// Skin has little pattern for AR to hold on to, so a surface found well behind it (table, floor) gives way to the depth picture when the phone has one
+function arSpot(a,f,view,pose){
+  const P=view.projectionMatrix,m=pose.transform.matrix,eye=[m[12],m[13],m[14]],dir=[-m[8],-m[9],-m[10]];let hit=0,deep=0;
+  const r=f.getHitTestResults(a.hits)[0],q=r&&r.getPose(a.space);if(q){const t=q.transform.position;hit=dot3(sub3([t.x,t.y,t.z],eye),dir)}
+  try{const d=f.getDepthInformation&&f.getDepthInformation(view);if(d){const l=[],u=(1-P[8])/2,v=(1+P[9])/2;for(const i of[-.015,0,.015])for(const j of[-.015,0,.015]){const z=d.getDepthInMeters(u+i,v+j);if(z>0)l.push(z)}l.sort((x,y)=>x-y);if(l.length>4)deep=l[l.length>>1]}}catch{}
+  const z=deep&&(!hit||deep<hit-.03)?deep:hit;return z>.05?{p:along(eye,dir,z),z}:null}
+const arReal=a=>{const[w,h]=fit();return[a.box.w*w,a.box.h*h]};
+function arFrame(t,f){
+  const a=ar;if(!a||f.session!==a.s)return;a.s.requestAnimationFrame(arFrame);
+  const g=a.gl,L=a.s.renderState.baseLayer,pose=f.getViewerPose(a.space);g.bindFramebuffer(g.FRAMEBUFFER,L.framebuffer);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);
+  if(!pose){a.now=null;a.seen=[];arUi();return}
+  const view=pose.views[0],vp=L.getViewport(view),P=view.projectionMatrix,V=view.transform.inverse.matrix,eye=[12,13,14].map(i=>pose.transform.matrix[i]);g.viewport(vp.x,vp.y,vp.width,vp.height);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);
+  const on=p=>mul(P,mul(V,p)),W2=innerWidth,H2=innerHeight,scr=c=>[(c[0]/c[3]+1)/2*W2,(1-c[1]/c[3])/2*H2];
+  if(a.want){const b=a.want,x=unit(sub3(b,a.a)),o=along(a.a,sub3(b,a.a),.5),e=sub3(eye,o),n=unit(along(e,x,-dot3(e,x))),y=cross(n,x),m=pose.transform.matrix,u=[m[4],m[5],m[6]];
+    a.want=null;a.b=b;a.cm=len3(sub3(b,a.a))*100;a.lay={o,x,y};a.turn=(Math.round(Math.atan2(dot3(u,x),dot3(u,y))/(Math.PI/2))+4)%4;arUi()}
+  if(!a.b){const s=arSpot(a,f,view,pose);a.now=s;if(s)a.seen=[...a.seen,s.p].slice(-8);else a.seen=[]}
+  $('arx').style.left=(1-P[8])*50+'%';$('arx').style.top=(1+P[9])*50+'%';
+  const A=!a.b&&a.a,B=a.now&&a.now.p,px=2/W2,py=2/H2;
+  const flat=c=>c[3]>.02,dot=(p,r,c)=>{const q=on(p);if(flat(q))arQuad(a,[[-1,1],[1,1],[-1,-1],[1,-1]].map(([i,j])=>[q[0]+i*r*px*q[3],q[1]+j*r*py*q[3],q[2],q[3]]),2,c)},RED=[1,.357,.29,1],WHITE=[1,1,1,1];
+  let lab=null;
+  if(A&&B){const p=on(A),q=on(B);if(flat(p)&&flat(q)){const s=scr(p),e=scr(q),d=Math.hypot(e[0]-s[0],e[1]-s[1])||1,nx=-(e[1]-s[1])/d,ny=(e[0]-s[0])/d,m=(c,k)=>[c[0]+nx*k*px*c[3],c[1]-ny*k*py*c[3],c[2],c[3]];
+    for(const[k,c]of[[3.5,WHITE],[2,RED]])arQuad(a,[m(p,k),m(q,k),m(p,-k),m(q,-k)],1,c);lab=[(s[0]+e[0])/2,(s[1]+e[1])/2,len3(sub3(A,B))*100]}}
+  if(A){dot(A,10,WHITE);dot(A,7,RED)}
+  if(a.b){ // the design lies along the measured line and faces where the phone was
+    const[w,h]=arReal(a),{o,x,y}=a.lay,q=a.turn*Math.PI/2,X=x.map((v,i)=>v*Math.cos(q)-y[i]*Math.sin(q)),Y=x.map((v,i)=>v*Math.sin(q)+y[i]*Math.cos(q));
+    arQuad(a,[[-1,1],[1,1],[-1,-1],[1,-1]].map(([i,j])=>on(along(along(o,X,i*w/200),Y,j*h/200))),0,[0,0,0,pose1()])}
+  const l=$('arlen');l.hidden=!lab;if(lab){l.textContent=lab[2].toFixed(1)+'cm';l.style.transform=`translate(${clamp(lab[0],50,W2-50)}px,${clamp(lab[1]-40,90,H2-110)}px) translate(-50%,-50%)`}
+  if(!(a.n++%6))arUi();
+}
+const pose1=()=>Math.max(.5,pose.o/100);
+function arUi(){
+  const a=ar;if(!a)return;const s=a.now,far=s&&s.z>1.5,ok=!!s&&!far&&a.seen.length>3,t=(k,v)=>{if($(k).textContent!==v)$(k).textContent=v};
+  $('arx').hidden=$('ardot').hidden=!!a.b;$('arfit').hidden=!a.b;$('arx').classList.toggle('on',ok);$('ardot').disabled=!ok;t('ardot',a.a?'끝점 찍기':'시작점 찍기');
+  if(a.b){const[w,h]=arReal(a);t('arsay','도안이 실제 크기로 떠 있습니다. 폰을 움직여 둘러보세요.');t('arsize',`잰 길이 ${a.cm.toFixed(1)}cm, 도안 가로 ${w.toFixed(1)} × 세로 ${h.toFixed(1)}cm`);const r=$('arcm');r.max=Math.round(60*a.box.w*10)/10;set('arcm',+w.toFixed(1),'cm')}
+  else t('arsay',far?'너무 멉니다. 폰을 몸에 더 가까이 대 주세요.':!ok?'폰을 좌우로 천천히 움직여 주세요. 자리를 찾는 중입니다.':(a.a?'동그라미를 끝점에 맞추고 찍으세요.':'동그라미를 시작점에 맞추고 찍으세요.')+` 폰에서 ${Math.round(s.z*100)}cm`);
+}
+// Middle value of the last moments, so the shake of the press does not count
+const arMid=a=>[0,1,2].map(i=>{const l=a.seen.map(p=>p[i]).sort((x,y)=>x-y);return l[l.length>>1]});
+$('ardot').onclick=()=>{const a=ar;if(!a||!a.seen.length)return;const p=arMid(a);if(!a.a)a.a=p;else{
+  const d=sub3(p,a.a);if(len3(d)<.005){$('arsay').textContent='두 점이 너무 가깝습니다. 끝점으로 옮겨서 찍으세요.';return}
+  a.want=p}};
+$('aragain').onclick=()=>{if(ar){ar.a=ar.b=null;ar.seen=[];arUi()}};
+$('arturn').onclick=()=>{if(ar){ar.turn=(ar.turn+1)%4;arUi()}};
+const arResize=v=>{const a=ar;if(!a)return;st.cm=clamp(v/a.box.w,2,60);marks=null;a.set=true;arUi()};
+$('arcm').oninput=e=>arResize(+e.target.value);
+$('arfill').onclick=()=>{const a=ar;if(!a||!a.b)return;const[w,h]=arReal(a);arResize(a.turn%2?a.cm*w/h:a.cm)};
+$('arend').onclick=()=>{if(ar)ar.s.end().catch(()=>{})};
+$('arstart').onclick=startAr;
 const what=()=>cropping?'crop':tab==='body'?(cam?'live':'body'):tab==='design'&&showOrig?'orig':'design';
 function paint(){
   if(!W)return;const k=what(),x=view.getContext('2d');let w=W,h=H;
@@ -525,7 +611,7 @@ function paint(){
   const P=$('paper'),f=Math.max(.01,Math.min((P.clientWidth-28)/w,(P.clientHeight-28)/h)),px=1/f;
   view.style.width=w*f+'px';view.style.height=h*f+'px';
   if(k==='orig')x.drawImage(src,0,0);
-  if(k==='body'){x.drawImage(body,0,0);if(!artCache)artCache=finished();placed(x,w,h,artCache);bodySize(x,w,h,px)}
+  if(k==='body'){x.drawImage(body,0,0);if(!artCache)artCache=finished();placed(x,w,h,artCache)}
   if(k==='live'){frame(x,w,h);if(!artCache)artCache=finished();placed(x,w,h,artCache)}
   if(k==='crop'){x.drawImage(full,0,0);const c=cropping,X=c.x*w,Y=c.y*h,A=c.w*w,B=c.h*h;x.fillStyle='rgba(0,0,0,.62)';x.beginPath();x.rect(0,0,w,h);x.rect(X,Y,A,B);x.fill('evenodd');
     x.strokeStyle='#ff5b4a';x.lineWidth=2.5*px;x.strokeRect(X,Y,A,B);x.fillStyle='#ff5b4a';for(const a of[0,.5,1])for(const b of[0,.5,1])if(a!==.5||b!==.5){x.beginPath();x.arc(X+A*a,Y+B*b,(a===.5||b===.5?5:8)*px,0,7);x.fill()}}
@@ -547,16 +633,13 @@ function info(){
   $('info').textContent=[note,say].filter(Boolean).join(' ');
 }
 function ui(){
-  if(grip==='size'&&(cam||!body))grip='move';
-  if(grip==='size'&&!ref)ref={a:[.3,.5],b:[.7,.5],cm:8.6,on:false};
-  if(W&&measured())pose.s=fit()[0]*perCm()/body.width*100;
   mark('tabs','tab',tab,'aria-selected');mark('modes','mode',st.mode);mark('colors','color',st.color);mark('tools','tool',tool);
   for(const[k]of TABS)$('p-'+k).hidden=!!cropping||k!==tab;
   $('tabs').hidden=$('info').hidden=!!cropping;$('cropbar').hidden=!cropping;
   for(const[k]of[...SL,...SL2])set(k,st[k]);
-  set('brush',st.brush);set('cm',+st.cm.toFixed(1),'cm');set('bcm',+st.cm.toFixed(1),'cm');if(ref)set('reflen',ref.cm,'cm');$('l-bsize').hidden=measured();$('l-bcm').hidden=!measured();set('minLine',st.minLine,'mm');set('minGap',st.minGap,'mm');
+  set('brush',st.brush);set('cm',+st.cm.toFixed(1),'cm');set('minLine',st.minLine,'mm');set('minGap',st.minGap,'mm');
   set('bsize',Math.round(pose.s),'%');set('brot',Math.round(pose.r),'°');set('bop',pose.o,'%');set('btx',Math.round(pose.tx),'°');set('bty',Math.round(pose.ty),'°');set('bbx',Math.round(pose.bx));set('bby',Math.round(pose.by));
-  for(const b of $('grip').children)if(b.dataset.grip)b.setAttribute('aria-pressed',b.dataset.grip===grip);for(const g of $('bodysl').children)g.hidden=g.dataset.grip!==grip;$('grip').querySelector('[data-grip=size]').hidden=!body||!!cam;
+  for(const b of $('grip').children)if(b.dataset.grip)b.setAttribute('aria-pressed',b.dataset.grip===grip);for(const g of $('bodysl').children)g.hidden=g.dataset.grip!==grip;
   $('l-tone').hidden=$('inv').hidden=st.mode==='line';
   press('bg',st.bg);press('inv',st.inv);press('mirror',st.mirror);press('orig',showOrig);press('flip',flip);press('check',checking);
   $('undo').disabled=!ops.length;$('redoop').disabled=!undone.length;
@@ -609,7 +692,7 @@ function load(f,then){
   im.src=url;
 }
 const loadPhoto=f=>load(f,im=>{tab='design';setImage(shrink(im,im.naturalWidth,im.naturalHeight,2400),false)});
-const loadBody=f=>load(f,im=>{body=shrink(im,im.naturalWidth,im.naturalHeight,2000);ref=null;tab='body';note='';refresh()});
+const loadBody=f=>load(f,im=>{body=shrink(im,im.naturalWidth,im.naturalHeight,2000);tab='body';note='';refresh()});
 function rose(){
   const c=mk(900,1100),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,900,1100);
   const leaf=(X,Y,a,s)=>{x.save();x.translate(X,Y);x.rotate(a);x.scale(s,s);const g=x.createLinearGradient(0,-60,0,60);g.addColorStop(0,'#9aa89a');g.addColorStop(.5,'#4a5a4a');g.addColorStop(.52,'#8b998b');g.addColorStop(1,'#3a463a');x.fillStyle=g;x.beginPath();x.moveTo(0,0);x.bezierCurveTo(60,-95,170,-80,250,0);x.bezierCurveTo(170,70,60,85,0,0);x.fill();x.restore()};
@@ -725,7 +808,7 @@ function sure(b,f){const t=b.textContent;let arm=0;const off=()=>{clearTimeout(a
 async function saveJob(fresh){
   try{
     const id=!fresh&&curId||Date.now()+'-'+Math.random().toString(36).slice(2,7),c=mk(160,160),x=c.getContext('2d'),a=finished(),f=160/Math.max(W,H);x.fillStyle='#fff';x.fillRect(0,0,160,160);x.drawImage(a,(160-W*f)/2,(160-H*f)/2,W*f,H*f);
-    const job={id,name:$('jobname').value.trim()||'이름 없는 작업',time:Date.now(),sample,photo:await blobOf(full,'image/jpeg',.93),body:body?await blobOf(body,'image/jpeg',.9):null,crop,st:{...st},ops,texts,pose,ref,thumb:c.toDataURL('image/png')};
+    const job={id,name:$('jobname').value.trim()||'이름 없는 작업',time:Date.now(),sample,photo:await blobOf(full,'image/jpeg',.93),body:body?await blobOf(body,'image/jpeg',.9):null,crop,st:{...st},ops,texts,pose,thumb:c.toDataURL('image/png')};
     await store('readwrite',s=>{s.put(job)});curId=id;note='이 기기에 저장했습니다.';
   }catch{note='저장하지 못했습니다. 기기의 남은 공간을 확인해 주세요.'}
   ui();jobsUi();
@@ -734,7 +817,7 @@ const image=b=>new Promise((ok,no)=>{const u=URL.createObjectURL(b),im=new Image
 async function openJob(id){
   try{
     const j=await store('readonly',s=>s.get(id)),p=await image(j.photo),b=j.body?await image(j.body):null;
-    Object.assign(st,known(j.st));setImage(p,!!j.sample);cut(j.crop);ops=j.ops;texts=j.texts;body=b;ref=j.ref||null;pose={...POSE,...j.pose};
+    Object.assign(st,known(j.st));setImage(p,!!j.sample);cut(j.crop);ops=j.ops;texts=j.texts;body=b;pose={...POSE,...j.pose};
     curId=j.id;$('jobname').value=j.name;for(const t of texts)loadFont(t);tab='design';note=`'${j.name}' 작업을 열었습니다.`;redo();jobsUi();
   }catch{note='이 작업을 열지 못했습니다.';ui()}
 }
@@ -769,8 +852,7 @@ const edit=f=>v=>{const t=texts[sel];if(t){f(t,v);marks=null;refresh()}};
 choose('fonts','font',edit((t,v)=>{t.f=+v;loadFont(t)}));
 $('tsize').oninput=edit((t,e)=>{t.z=+e.target.value});$('trot').oninput=edit((t,e)=>{t.r=+e.target.value});
 for(const[id,k]of[['brot','r'],['bop','o'],['btx','tx'],['bty','ty'],['bbx','bx'],['bby','by']])$(id).oninput=e=>{pose[k]=+e.target.value;refresh()};
-$('bsize').oninput=e=>{setSize(+e.target.value);refresh()};$('bcm').oninput=e=>{st.cm=+e.target.value;marks=null;refresh()};
-$('reflen').oninput=e=>{if(!ref)return;ref.cm=+e.target.value;ref.on=true;refresh()};
+$('bsize').oninput=e=>{pose.s=+e.target.value;refresh()};
 /* numbers beside the sliders can be typed: the slider takes the value, so both always agree */
 document.addEventListener('focusin',e=>{const o=e.target;if(o.classList.contains('num')){typing=o;o.value=$(o.id.slice(2)).value;o.select()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target===typing)typing.blur()});
@@ -779,10 +861,10 @@ document.addEventListener('focusout',e=>{const o=e.target;if(o!==typing)return;t
 $('live').onclick=()=>{if(cam){stopCam();liveSay('');refresh()}else startCam()};
 $('camflip').onclick=()=>{facing=facing==='user'?'environment':'user';startCam()};
 // Keeps the current camera picture as the body photo, so it can be adjusted and saved
-$('camshot').onclick=()=>{const w=video.videoWidth,h=video.videoHeight;if(!w)return;body=mk(w,h);ref=null;frame(body.getContext('2d'),w,h);stopCam();liveSay('');note='찍었습니다. 도안을 기울이고 휘어 몸에 맞춰 보세요.';refresh();const p=$('p-body');p.scrollTo({left:p.clientWidth})};
+$('camshot').onclick=()=>{const w=video.videoWidth,h=video.videoHeight;if(!w)return;body=mk(w,h);frame(body.getContext('2d'),w,h);stopCam();liveSay('');note='찍었습니다. 도안을 기울이고 휘어 몸에 맞춰 보세요.';refresh();const p=$('p-body');p.scrollTo({left:p.scrollWidth})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&cam){stopCam();liveSay('화면을 벗어나서 카메라를 껐습니다.');refresh()}});
 for(const b of $('grip').children)if(b.dataset.grip)b.onclick=()=>{grip=b.dataset.grip;refresh()};
-$('posereset').onclick=()=>{if(grip==='size')ref=null;pose={...POSE};refresh()};
+$('posereset').onclick=()=>{pose={...POSE};refresh()};
 $('bodysave').onclick=()=>save(()=>{const c=mk(body.width,body.height),x=c.getContext('2d');x.drawImage(body,0,0);placed(x,c.width,c.height,finished());return blobOf(c,'image/jpeg',.93)},'tattoo-on-body.jpg');
 $('crop').onclick=()=>{cropping={...crop};showOrig=false;refresh();scrollTo(0,0)};
 $('cropno').onclick=()=>{cropping=null;refresh()};$('cropall').onclick=()=>{cropping={x:0,y:0,w:1,h:1};paint()};
@@ -797,7 +879,6 @@ function hit(X,Y){const x=view.getContext('2d'),s=10*perPx();for(let i=texts.len
 const pinch=()=>{const[a,b]=[...ptr.values()];return{d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,a:Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]}};
 view.onpointerdown=e=>{
   if(!view.classList.contains('live')||e.button>0)return;e.preventDefault();try{view.setPointerCapture(e.pointerId)}catch{}const p=at(e);ptr.set(e.pointerId,p);
-  if(tab==='body'&&!cropping&&grip==='size'&&ref){if(ptr.size>1)return;const w=view.width,h=view.height,d=q=>Math.hypot(q[0]*w-p[0],q[1]*h-p[1]),k=d(ref.a)<=d(ref.b)?'a':'b';act={k:'ref',id:e.pointerId,e:k,p,q:[...ref[k]]};return}
   if(tab==='body'&&!cropping){act=ptr.size===2?{k:'pinch',s:pinch(),pose:{...pose}}:{k:'pose',p,pose:{...pose}};return}
   if(ptr.size>1)return;
   if(cropping){const c=cropping,w=view.width,h=view.height,s=26*perPx(),n=(v,a,b)=>Math.abs(v-a)<s&&Math.abs(v-a)<=Math.abs(v-b)?-1:Math.abs(v-b)<s?1:0;
@@ -808,9 +889,8 @@ view.onpointerdown=e=>{
 view.onpointermove=e=>{
   if(!ptr.has(e.pointerId)||!act)return;const p=at(e);ptr.set(e.pointerId,p);const w=view.width,h=view.height;
   if(act.k==='draw'){if(act.id!==e.pointerId)return;const ev=e.getCoalescedEvents?e.getCoalescedEvents():[],s=act.s;for(const q of ev.length?ev:[e]){const[a,b]=at(q);s.p.push(st.mirror?[W-a,b]:[a,b])}stroke(layer.getContext('2d'),s,act.n);act.n=s.p.length;paint();return}
-  if(act.k==='pinch'){if(ptr.size>1){const n=pinch(),o=act.s,q=act.pose;setSize(q.s*n.d/o.d);pose.r=turn(q.r+n.a-o.a);pose.x=clamp(q.x+(n.m[0]-o.m[0])/w,0,1);pose.y=clamp(q.y+(n.m[1]-o.m[1])/h,0,1);refresh()}return}
+  if(act.k==='pinch'){if(ptr.size>1){const n=pinch(),o=act.s,q=act.pose;pose.s=clamp(q.s*n.d/o.d,3,150);pose.r=turn(q.r+n.a-o.a);pose.x=clamp(q.x+(n.m[0]-o.m[0])/w,0,1);pose.y=clamp(q.y+(n.m[1]-o.m[1])/h,0,1);refresh()}return}
   const dx=p[0]-act.p[0],dy=p[1]-act.p[1];
-  if(act.k==='ref'){if(act.id===e.pointerId&&ref){ref[act.e]=[clamp(act.q[0]+dx/w/2,0,1),clamp(act.q[1]+dy/h/2,0,1)];ref.on=true;refresh()}return}
   if(act.k==='text'&&texts[sel]){const t=texts[sel];t.x=clamp(act.x+dx,0,W);t.y=clamp(act.y+dy,0,H);marks=null;paint()}
   if(act.k==='pose'&&grip!=='move'){ // drag turns or curls the design, measured along its own sides
     const q=act.pose,a=-q.r*Math.PI/180,m=Math.min(w,h),X=(dx*Math.cos(a)-dy*Math.sin(a))/m,Y=(dx*Math.sin(a)+dy*Math.cos(a))/m;
@@ -821,8 +901,8 @@ view.onpointermove=e=>{
     if(act.h<0){n.x=clamp(c.x+X,0,c.x+c.w-m);n.w=c.x+c.w-n.x}if(act.h>0)n.w=clamp(c.w+X,m,1-c.x);
     if(act.v<0){n.y=clamp(c.y+Y,0,c.y+c.h-m);n.h=c.y+c.h-n.y}if(act.v>0)n.h=clamp(c.h+Y,m,1-c.y);paint()}
 };
-view.onpointerup=view.onpointercancel=e=>{ptr.delete(e.pointerId);if(act&&act.k==='pinch'&&ptr.size===1)act={k:'pose',p:[...ptr.values()][0],pose:{...pose}};else if(!ptr.size){const z=act&&act.k==='ref';act=null;if(z)paint()}};
-view.addEventListener('wheel',e=>{if(tab!=='body'||cropping||(!body&&!cam))return;e.preventDefault();if(grip==='size'&&!cam)return;setSize(pose.s*Math.exp(-e.deltaY*.0012));refresh()},{passive:false});
+view.onpointerup=view.onpointercancel=e=>{ptr.delete(e.pointerId);if(act&&act.k==='pinch'&&ptr.size===1)act={k:'pose',p:[...ptr.values()][0],pose:{...pose}};else if(!ptr.size)act=null};
+view.addEventListener('wheel',e=>{if(tab!=='body'||cropping||(!body&&!cam))return;e.preventDefault();pose.s=clamp(pose.s*Math.exp(-e.deltaY*.0012),3,150);refresh()},{passive:false});
 const P=$('paper'),take=f=>tab==='body'?loadBody(f):loadPhoto(f);
 P.ondragover=e=>{e.preventDefault();P.classList.add('drop')};P.ondragleave=()=>P.classList.remove('drop');
 P.ondrop=e=>{e.preventDefault();P.classList.remove('drop');take(e.dataTransfer.files[0])};
@@ -855,5 +935,6 @@ for(const p of panels){p.addEventListener('scroll',update,{passive:true});new Mu
 // A page that grows or hides (saved jobs, text options) keeps the names right
 addEventListener('resize',update);mq.addEventListener?mq.addEventListener('change',update):mq.addListener(update);
 update();
+if(location.hash==='#ar'){document.querySelector('[data-tab=body]').click();document.querySelector('[data-label="AR 줄자"]').scrollIntoView();update()}
 }
 </script></body></html>
