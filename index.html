@@ -100,6 +100,8 @@ summary{cursor:pointer;min-height:46px;padding:11px 0;font-weight:600;margin-rig
 .key{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
 [hidden]{display:none!important}
 #pager{display:none}
+html.arapp{color-scheme:light;background:none}.arapp body{background:none}.arapp main{visibility:hidden}
+#arc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#argoogle{font-size:12px;line-height:1.35;margin:4px 0 0}#argoogle a{color:inherit}
 #arstart{width:100%}#arhelp{margin-top:12px}
 /* AR ruler: lies over the camera picture, so only the controls have a background */
 #ar{position:fixed;inset:0;z-index:9;background:none;color:#fff;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -190,7 +192,8 @@ summary{cursor:pointer;min-height:46px;padding:11px 0;font-weight:600;margin-rig
 <div class="row"><button id="arstart" class="main">AR 줄자 켜기</button></div>
 <p id="arinfo" role="status" hidden></p>
 <div id="arhelp"><p>카메라로 몸 위의 길이를 재고, 잰 자리에 도안을 실제 크기로 띄웁니다.</p>
-<ul class="notes"><li>밝은 곳에서 폰을 30~50cm 떨어뜨려 천천히 움직이세요.</li><li>도안은 잰 자리에 멈춰 있습니다. 몸이 움직이면 다시 재세요.</li><li>잰 길이는 어림값입니다. 새기기 전에 자로 확인하세요.</li></ul></div></section>
+<ul class="notes"><li>밝은 곳에서 폰을 30~50cm 떨어뜨려 천천히 움직이세요.</li><li>도안은 잰 자리에 멈춰 있습니다. 몸이 움직이면 다시 재세요.</li><li>잰 길이는 어림값입니다. 새기기 전에 자로 확인하세요.</li></ul></div>
+<p id="argoogle" hidden>이 앱은 Google에서 제공하는 Google Play Services for AR(ARCore)로 작동하며, <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a>이 적용됩니다.</p></section>
 <section data-label="몸 사진"><h2>몸 사진</h2>
 <div class="row"><label class="pick main" id="bodypick"><span>몸 사진 넣기</span><input id="bodyfile" type="file" accept="image/*"></label><button id="bodysave" aria-label="합친 사진 저장"></button></div>
 <div id="fit"><div class="row" id="grip" role="group" aria-label="끌어서 할 일"><button data-grip="move">옮기기</button><button data-grip="tilt">기울이기</button><button data-grip="bend">휘기</button><button id="posereset" aria-label="도안 위치와 모양을 처음으로">리셋</button></div>
@@ -524,22 +527,37 @@ let ar=null;
 const sub3=(a,b)=>a.map((v,i)=>v-b[i]),dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len3=a=>Math.hypot(...a),unit=a=>{const l=len3(a)||1;return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],along=(p,d,k)=>p.map((v,i)=>v+d[i]*k);
 const mul=(m,p)=>[0,1,2,3].map(i=>m[i]*p[0]+m[i+4]*p[1]+m[i+8]*p[2]+m[i+12]*(p.length>3?p[3]:1));
 function arNote(t,link){const p=$('arinfo');p.hidden=!t;$('arhelp').hidden=!!t;p.textContent=t;if(link){const a=document.createElement('a');a.href=link;a.textContent=link;a.style.color='#fff';a.target='_blank';a.rel='noopener';p.append(document.createElement('br'),a)}}
+// In the Android app (1.2 and later) the app itself runs the camera and AR behind this page; this stands in for the browser's WebXR
+let arBusy=false;const inApp=!!(window.TattooApp&&window.TattooApp.arStart);$('argoogle').hidden=!inApp;
+function appXr(){
+  const A=window.TattooApp,root=document.documentElement;let s=null,cb=null,open=null,c=null;
+  const done=()=>{if(!s)return;const e=s;s=cb=null;root.classList.remove('arapp');if(c)c.remove();e.dispatchEvent(new Event('end'))};
+  window.tattooAr={end:done,ready(why){const o=open;open=null;if(o)why?o[1](Object.assign(new Error(why),{name:why})):o[0]()},
+    frame(m){if(!s||!cb)return;const f=cb,t=m&&{matrix:m.slice(0,16),inverse:{matrix:m.slice(16,32)}};cb=null;
+      f(0,{session:s,getViewerPose:()=>t?{transform:t,views:[{transform:t,projectionMatrix:m.slice(32,48)}]}:null,getHitTestResults:()=>m&&m.length>50?[{getPose:()=>({transform:{position:{x:m[48],y:m[49],z:m[50]}}})}]:[]})}};
+  return{isSessionSupported:async()=>true,
+    async requestSession(){await new Promise((ok,no)=>{open=[ok,no];A.arStart()});const e=s=new EventTarget();root.classList.add('arapp');
+      return Object.assign(e,{renderState:{},updateRenderState(r){Object.assign(e.renderState,r)},requestReferenceSpace:async t=>t,requestHitTestSource:async()=>1,requestAnimationFrame(f){cb=f},async end(){if(s!==e)return;A.arStop();done()}})},
+    layer(gl){c=gl.canvas;c.id='arc';const d=devicePixelRatio||1;c.width=innerWidth*d;c.height=innerHeight*d;$('ar').prepend(c);return{framebuffer:null,getViewport:()=>({x:0,y:0,width:c.width,height:c.height})}},
+    art:t=>A.arArt(t.toDataURL('image/png').split(',')[1]),last:'',place(v){if(v!==this.last){this.last=v;A.arPlace(v)}}}}
 async function startAr(){
-  if(ar)return;const link=EXT.slice(0,-1)+'#ar'; // without the last slash the Android app hands it to the browser
-  if(hosted||window.TattooApp){arNote((hosted?'이 Claude 페이지':'이 앱')+' 안에서는 AR을 켤 수 없습니다. 아래 주소를 안드로이드 폰의 크롬에서 열고, 도안 만들 사진도 거기에서 다시 넣어 주세요.',link);return}
-  const xr=navigator.xr;let ok=false;try{ok=!!xr&&await xr.isSessionSupported('immersive-ar')}catch{}
+  if(ar||arBusy)return;arBusy=true;try{await openAr()}finally{arBusy=false}}
+async function openAr(){
+  const app=inApp?appXr():null;const link=EXT.slice(0,-1)+'#ar'; // without the last slash the Android app hands it to the browser
+  if(hosted||(window.TattooApp&&!app)){arNote((hosted?'이 Claude 페이지 안에서는 AR을 켤 수 없습니다.':'앱을 1.2로 업데이트하면 앱 안에서 AR을 쓸 수 있습니다. 업데이트 전에는')+' 아래 주소를 안드로이드 폰의 크롬에서 열고, 도안 만들 사진도 거기에서 다시 넣어 주세요.',link);return}
+  const xr=app||navigator.xr;let ok=false;try{ok=!!xr&&await xr.isSessionSupported('immersive-ar')}catch{}
   if(!ok){arNote(/iPhone|iPad/.test(navigator.userAgent)?'아이폰과 아이패드의 브라우저는 이 기능을 지원하지 않습니다.':'이 기기나 브라우저에서는 AR을 쓸 수 없습니다. AR을 지원하는 안드로이드 폰의 크롬에서 열어 주세요.');return}
   if(cam){stopCam();liveSay('');refresh()}
   let s;try{
     s=await xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],optionalFeatures:['depth-sensing'],domOverlay:{root:$('ar')},depthSensing:{usagePreference:['cpu-optimized'],dataFormatPreference:['luminance-alpha','float32']}});
-    const gl=mk(1,1).getContext('webgl',{xrCompatible:true,alpha:true}),a=ar={s,gl,a:null,b:null,seen:[],turn:0,n:0};
+    const gl=mk(1,1).getContext('webgl',{xrCompatible:true,alpha:true}),a=ar={s,gl,app,a:null,b:null,seen:[],turn:0,n:0};
     s.addEventListener('end',()=>endAr(a));
-    s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl)});arGl(a);
+    s.updateRenderState({baseLayer:app?app.layer(gl):new XRWebGLLayer(s,gl)});arGl(a);
     a.space=await s.requestReferenceSpace('local');a.eye=await s.requestReferenceSpace('viewer');
     a.hits=await s.requestHitTestSource({space:a.eye,entityTypes:['plane','point']});
     arNote('');$('ar').hidden=false;arUi();s.requestAnimationFrame(arFrame);
   }catch(e){if(s)s.end().catch(()=>{});ar=null;$('ar').hidden=true;
-    arNote(e&&e.name==='NotAllowedError'?'카메라나 AR 사용이 막혀 있습니다. 주소창 왼쪽의 표시를 눌러 권한을 허용한 뒤 다시 눌러 주세요.':"AR을 켜지 못했습니다. 플레이스토어에서 'AR용 Google Play 서비스'를 설치하거나 업데이트한 뒤 다시 눌러 주세요.")}
+    arNote(e&&e.name==='Unsupported'?'이 휴대폰은 구글 AR을 지원하지 않아 AR 줄자를 쓸 수 없습니다.':e&&e.name==='NotAllowedError'?app?'카메라 사용이 막혀 있습니다. 휴대폰 설정의 앱 목록에서 타투 도안을 골라 카메라를 허용해 주세요.':'카메라나 AR 사용이 막혀 있습니다. 주소창 왼쪽의 표시를 눌러 권한을 허용한 뒤 다시 눌러 주세요.':"AR을 켜지 못했습니다. 플레이스토어에서 'AR용 Google Play 서비스'를 설치하거나 업데이트한 뒤 다시 눌러 주세요.")}
 }
 function endAr(a){if(ar!==a)return;ar=null;$('ar').hidden=true;const x=a.gl.getExtension('WEBGL_lose_context');if(x)x.loseContext();if(a.cm)arNote(`잰 길이는 ${a.cm.toFixed(1)}cm입니다.`+(a.set?` 도안 크기를 여백 포함 가로 ${fit()[0].toFixed(1)}cm로 바꿨고, 저장할 때도 이 크기로 나옵니다.`:''));refresh()}
 function arGl(a){
@@ -547,7 +565,7 @@ function arGl(a){
   g.bindAttribLocation(p,0,'p');g.bindAttribLocation(p,1,'q');g.linkProgram(p);g.useProgram(p);a.c=g.getUniformLocation(p,'c');a.k=g.getUniformLocation(p,'k');
   g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.enableVertexAttribArray(0);g.enableVertexAttribArray(1);g.vertexAttribPointer(0,4,g.FLOAT,false,24,0);g.vertexAttribPointer(1,2,g.FLOAT,false,24,16);
   // Only the inked part of the design, on a square picture so it stays clean when shown small
-  const art=finished(),o=a.box=inkBox(art)||{x:0,y:0,w:1,h:1},t=mk(1024,1024),x=t.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(art,o.x*art.width,o.y*art.height,o.w*art.width,o.h*art.height,4,4,1016,1016);
+  const art=finished(),o=a.box=inkBox(art)||{x:0,y:0,w:1,h:1},t=mk(1024,1024),x=t.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(art,o.x*art.width,o.y*art.height,o.w*art.width,o.h*art.height,4,4,1016,1016);if(a.app)a.app.art(t);
   g.bindTexture(g.TEXTURE_2D,g.createTexture());g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,t);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE)}
 // Corners arrive already projected: top left, top right, bottom left, bottom right
 function arQuad(a,v,kind,c){const g=a.gl,e=4/1024,m=kind?0:e,n=1-m,d=[];[[m,m],[n,m],[m,n],[n,n]].forEach((q,i)=>d.push(...v[i],...q));g.uniform4fv(a.c,c);g.uniform1f(a.k,kind);g.bufferData(g.ARRAY_BUFFER,new Float32Array(d),g.DYNAMIC_DRAW);g.drawArrays(g.TRIANGLE_STRIP,0,4)}
@@ -576,7 +594,8 @@ function arFrame(t,f){
   if(A){dot(A,10,WHITE);dot(A,7,RED)}
   if(a.b){ // the design lies along the measured line and faces where the phone was
     const[w,h]=arReal(a),{o,x,y}=a.lay,q=a.turn*Math.PI/2,X=x.map((v,i)=>v*Math.cos(q)-y[i]*Math.sin(q)),Y=x.map((v,i)=>v*Math.sin(q)+y[i]*Math.cos(q));
-    arQuad(a,[[-1,1],[1,1],[-1,-1],[1,-1]].map(([i,j])=>on(along(along(o,X,i*w/200),Y,j*h/200))),0,[0,0,0,pose1()])}
+    const k=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([i,j])=>along(along(o,X,i*w/200),Y,j*h/200));if(a.app)a.app.place([...k.flat(),pose1()].map(v=>v.toFixed(5)).join());else arQuad(a,k.map(on),0,[0,0,0,pose1()])}
+  else if(a.app)a.app.place('');
   const l=$('arlen');l.hidden=!lab;if(lab){l.textContent=lab[2].toFixed(1)+'cm';l.style.transform=`translate(${clamp(lab[0],50,W2-50)}px,${clamp(lab[1]-40,90,H2-110)}px) translate(-50%,-50%)`}
   if(!(a.n++%6))arUi();
 }
