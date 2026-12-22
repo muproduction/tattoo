@@ -99,7 +99,6 @@ summary{cursor:pointer;min-height:46px;padding:11px 0;font-weight:600;margin-rig
 .job b{display:block;overflow-wrap:anywhere}
 .key{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
 [hidden]{display:none!important}
-#shopview{display:block;max-width:100%;margin:10px auto 12px}#shopname{width:100%;margin-bottom:10px}
 #pager{display:none}
 html.arapp{color-scheme:light;background:none}.arapp body{background:none}.arapp main{visibility:hidden}
 #arc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#argoogle{font-size:12px;line-height:1.35;margin:4px 0 0}#argoogle a{color:inherit}
@@ -196,10 +195,6 @@ html.arapp{color-scheme:light;background:none}.arapp body{background:none}.arapp
 <ul class="notes"><li>밝은 곳에서 30~50cm 떨어져 천천히 움직이세요.</li><li>놓은 도안은 몸을 따라가지 않습니다.</li><li>잰 크기는 어림값이니 자로 확인하세요.</li><li>사진과 카메라 화면은 밖으로 보내지 않습니다.</li></ul></div>
 <p id="argoogle" hidden>이 앱은 Google에서 제공하는 Google Play Services for AR(ARCore)로 작동하며, <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a>이 적용됩니다.</p></section>
 <section data-label="잰 크기" id="sizepage" hidden><h2>잰 크기</h2><div id="sizes"></div></section>
-<section data-label="로고"><h2>사진에 넣을 로고</h2><p>저장하는 몸 사진의 구석에 이렇게 들어갑니다.</p>
-<canvas id="shopview" role="img" aria-label="사진에 들어갈 로고 미리보기"></canvas>
-<input id="shopname" type="text" maxlength="24" autocomplete="off" placeholder="샵 이름 (비우면 앱 이름)" aria-label="샵 이름">
-<div class="row"><label class="pick"><span>로고 그림 넣기</span><input id="shopfile" type="file" accept="image/*"></label><button id="shopdel" hidden>로고 빼기</button></div></section>
 <section data-label="몸 사진"><h2>몸 사진</h2>
 <div class="row"><label class="pick main" id="bodypick"><span>몸 사진 넣기</span><input id="bodyfile" type="file" accept="image/*"></label><button id="bodysave" aria-label="합친 사진 저장"></button></div>
 <div id="fit"><div class="row" id="grip" role="group" aria-label="끌어서 할 일"><button data-grip="move">옮기기</button><button data-grip="tilt">기울이기</button><button data-grip="bend">휘기</button><button id="posereset" aria-label="도안 위치와 모양을 처음으로">리셋</button></div>
@@ -440,7 +435,7 @@ const ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</sv
 $('tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-controls="p-${k}">${ic(k)}<span>${n}</span></button>`).join('');
 for(const[id,k]of[['crop','crop'],['orig','orig'],['mirror','mirror'],['bg','bg'],['inv','inv'],['undo','undo'],['redoop','redo'],['reset','reset'],['camshot','body'],['bodysave','save'],['camflip','camflip'],['posereset','reset'],['save','save'],['a4','photo'],['arend','close'],['armeasure','ruler'],['arfill','crop'],['arsave','save'],['arturn','camflip'],['arplace','move'],['arshot','body'],['arplain','camflip'],['arskip','redo'],['arcancel','close']])$(id).insertAdjacentHTML('afterbegin',ic(k));
 for(const b of document.querySelectorAll('#grip [data-grip]'))b.insertAdjacentHTML('afterbegin',ic(b.dataset.grip));
-for(const id of['file','bodyfile','shopfile'])$(id).parentElement.insertAdjacentHTML('afterbegin',ic('photo'));
+for(const id of['file','bodyfile'])$(id).parentElement.insertAdjacentHTML('afterbegin',ic('photo'));
 $('modes').innerHTML=MODES.map(([k,n])=>`<button data-mode="${k}"><canvas id="th-${k}" width="10" height="10"></canvas>${n}</button>`).join('');
 $('colors').innerHTML=COLORS.map(([v,n])=>`<button data-color="${v}"><span class="dot" style="background:${v}"></span>${n}</button>`).join('');$('tools').innerHTML=TOOLS.map(([v,n])=>`<button data-tool="${v}">${ic(v)}${n}</button>`).join('');
 $('fonts').innerHTML=FONTS.map(([f,n],i)=>`<button data-font="${i}" style="font-family:'${f}','Song Myung',serif;font-weight:400;font-size:19px">${n}</button>`).join('');
@@ -523,18 +518,15 @@ function inkBox(art){
   const o=e<0?null:{x:a/w,y:b/h,w:(e-a+1)/w,h:(g-b+1)/h};boxes.set(art,o);return o}
 const real=o=>{const[a,b]=fit();return o?[o.w*a,o.h*b]:[a,b]};
 function pill(x,t,X,Y,px,w,h){x.save();const F=()=>x.font=`600 ${14*px}px "IBM Plex Sans KR","Malgun Gothic",sans-serif`;F();px*=Math.min(1,(w-4*px)/(x.measureText(t).width+16*px));F();const a=x.measureText(t).width+16*px,b=24*px;X=clamp(X,a/2+2*px,Math.max(a/2,w-a/2-2*px));Y=clamp(Y,b/2+2*px,h-b/2-2*px);x.fillStyle='#161616';x.beginPath();x.roundRect?x.roundRect(X-a/2,Y-b/2,a,b,b/2):x.rect(X-a/2,Y-b/2,a,b);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(t,X,Y+px);x.restore()}
-/* The shop's logo and name, or the app's name, in the corner of body photos. Kept on this device only. */
-const SHOP=KEY+'-shop';let shop={name:'',logo:''},shopImg=null;try{const r=JSON.parse(localStorage.getItem(SHOP)||'{}');for(const k of['name','logo'])if(typeof r[k]==='string')shop[k]=r[k]}catch{}
-function shopSize(x,px){
-  const t=shop.name.trim()||(shopImg?'':'타투 도안 만들기');x.font=`600 ${12*px}px "IBM Plex Sans KR","Malgun Gothic",sans-serif`;
-  const f=shopImg?Math.min(34*px/shopImg.height,90*px/shopImg.width):0,lw=f?shopImg.width*f:0,lh=f?shopImg.height*f:0,tw=t?x.measureText(t).width:0,gap=lw&&tw?7*px:0;
-  return{t,lw,lh,gap,w:lw+gap+tw+14*px,h:Math.max(lh+8*px,24*px)}}
-function shopAt(x,X,Y,px){x.save();const z=shopSize(x,px);x.fillStyle='#fff';x.beginPath();x.roundRect?x.roundRect(X,Y,z.w,z.h,6*px):x.rect(X,Y,z.w,z.h);x.fill();x.imageSmoothingQuality='high';if(z.lw)x.drawImage(shopImg,X+7*px,Y+(z.h-z.lh)/2,z.lw,z.lh);x.fillStyle='#161616';x.textAlign='left';x.textBaseline='middle';x.fillText(z.t,X+7*px+z.lw+z.gap,Y+z.h/2);x.restore()}
-// The corner away from the design
-function shopMark(x,w,h,px){x.save();const z=shopSize(x,px);x.restore();px*=Math.min(1,w*.6/z.w);x.save();const q=shopSize(x,px);x.restore();shopAt(x,pose.x>.55?10*px:w-q.w-10*px,pose.y>.6?10*px:h-q.h-10*px,px)}
-function shopUi(){const c=$('shopview'),d=devicePixelRatio||1,x=c.getContext('2d'),z=shopSize(x,1.5*d);c.width=Math.ceil(z.w);c.height=Math.ceil(z.h);c.style.width=c.width/d+'px';shopAt(x,0,0,1.5*d);$('shopdel').hidden=!shop.logo}
-function shopKeep(){try{localStorage.setItem(SHOP,JSON.stringify(shop));return true}catch{return false}}
-function shopLoad(){if(!shop.logo){shopImg=null;shopUi();return}const im=new Image();im.onload=()=>{shopImg=im;shopUi();refresh()};im.onerror=()=>{shop.logo='';shopImg=null;shopUi()};im.src=shop.logo}
+/* The app's logo (the rose of its icon) and name, in the corner of body photos away from the design */
+try{localStorage.removeItem(KEY+'-shop')}catch{}
+const ROSE=['M54,25 C60,21 68,24 69,31 C76,32 79,40 75,46 C78,53 73,60 66,60 C62,66 54,66 50,62 C43,64 36,60 36,52 C30,47 32,38 39,36 C40,28 48,23 54,25 Z','M45,48 C42,39 50,32 57,34 C66,35 68,46 62,51 C56,56 48,53 49,46 C50,41 57,40 59,44','M55,66 C55,73 54,79 52,84 M54,76 C59,68 66,67 71,69 C69,76 62,79 54,76'];
+function appMark(x,w,h,px){
+  const t='타투 도안 만들기',k=32*px,H=k+8*px;x.save();x.font=`400 ${15*px}px "Black Han Sans","Malgun Gothic",sans-serif`;const W=k+x.measureText(t).width+19*px;
+  x.translate(pose.x>.55?10*px:w-W-10*px,pose.y>.6?10*px:h-H-10*px);x.fillStyle='#161616';x.beginPath();x.roundRect?x.roundRect(0,0,W,H,9*px):x.rect(0,0,W,H);x.fill();
+  x.fillStyle='#fff';x.textAlign='left';x.textBaseline='middle';x.fillText(t,k+10*px,H/2+px);
+  x.translate(5*px,4*px);x.scale(k/62,k/62);x.translate(-24,-20.5);x.lineCap=x.lineJoin='round';
+  ROSE.forEach((p,i)=>{x.strokeStyle=i<2?'#fff':'#ff5b4a';x.lineWidth=i<2?3:3.5;x.stroke(new Path2D(p))});x.restore()}
 /* live camera: works on an ordinary https address; claude.ai pages are not allowed to open the camera */
 const EXT='https://muproduction.github.io/tattoo/';
 let cam=null,facing='environment',raf=0;const video=document.createElement('video');video.playsInline=true;video.muted=true;video.setAttribute('playsinline','');
@@ -705,7 +697,7 @@ function paint(){
   const P=$('paper'),f=Math.max(.01,Math.min((P.clientWidth-28)/w,(P.clientHeight-28)/h)),px=1/f;
   view.style.width=w*f+'px';view.style.height=h*f+'px';
   if(k==='orig')x.drawImage(src,0,0);
-  if(k==='body'){x.drawImage(body,0,0);if(!artCache)artCache=finished();placed(x,w,h,artCache);if(ppc)sizeMarks(x,w,h,px*.8,artCache,w/px>260);shopMark(x,w,h,px*.8)}
+  if(k==='body'){x.drawImage(body,0,0);if(!artCache)artCache=finished();placed(x,w,h,artCache);if(ppc)sizeMarks(x,w,h,px*.8,artCache,w/px>260);appMark(x,w,h,px*.8)}
   if(k==='live'){frame(x,w,h);if(!artCache)artCache=finished();placed(x,w,h,artCache)}
   if(k==='crop'){x.drawImage(full,0,0);const c=cropping,X=c.x*w,Y=c.y*h,A=c.w*w,B=c.h*h;x.fillStyle='rgba(0,0,0,.62)';x.beginPath();x.rect(0,0,w,h);x.rect(X,Y,A,B);x.fill('evenodd');
     x.strokeStyle='#ff5b4a';x.lineWidth=2.5*px;x.strokeRect(X,Y,A,B);x.fillStyle='#ff5b4a';for(const a of[0,.5,1])for(const b of[0,.5,1])if(a!==.5||b!==.5){x.beginPath();x.arc(X+A*a,Y+B*b,(a===.5||b===.5?5:8)*px,0,7);x.fill()}}
@@ -964,12 +956,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&cam){stopC
 for(const b of $('grip').children)if(b.dataset.grip)b.onclick=()=>{grip=b.dataset.grip;refresh()};
 $('posereset').onclick=()=>{pose={...POSE};refresh()};
 // The time goes in the name: Android refuses a file once about thirty share one name
-const bodySave=()=>save(()=>{const c=mk(body.width,body.height),x=c.getContext('2d');const a=finished();x.drawImage(body,0,0);placed(x,c.width,c.height,a);const u=Math.max(c.width,c.height)/430;if(scaled())sizeMarks(x,c.width,c.height,u,a);shopMark(x,c.width,c.height,u);return blobOf(c,'image/jpeg',.93)},`tattoo-${new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,19).replace(/\D/g,'')}.jpg`);
+const bodySave=()=>save(()=>{const c=mk(body.width,body.height),x=c.getContext('2d');const a=finished();x.drawImage(body,0,0);placed(x,c.width,c.height,a);const u=Math.max(c.width,c.height)/430;if(scaled())sizeMarks(x,c.width,c.height,u,a);appMark(x,c.width,c.height,u);return blobOf(c,'image/jpeg',.93)},`tattoo-${new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,19).replace(/\D/g,'')}.jpg`);
 $('bodysave').onclick=()=>bodySave();
-$('shopname').value=shop.name;$('shopname').oninput=e=>{shop.name=e.target.value;shopKeep();shopUi();refresh()};
-$('shopdel').onclick=()=>{shop.logo='';shopKeep();shopLoad();note='로고를 뺐습니다.';refresh()};
-pickFile('shopfile',f=>{if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);shop.logo=shrink(im,im.naturalWidth,im.naturalHeight,360).toDataURL('image/png');note=shopKeep()?'로고를 넣었습니다. 저장하는 몸 사진에 들어갑니다.':'로고를 넣었지만 저장 공간이 부족해 앱을 닫으면 사라집니다.';shopLoad();refresh()};im.onerror=()=>{URL.revokeObjectURL(u);note='이 그림은 열 수 없습니다. 다른 그림을 골라 주세요.';ui()};im.src=u});
-shopLoad();if(document.fonts)document.fonts.ready.then(shopUi);
 // A shot is kept at once, as it looked; changes made later need the save button
 async function keepShot(){await bodySave();if(!note.includes('못했습니다')){note=(window.TattooApp?'촬영해서 사진첩에 저장했습니다.':'촬영해서 저장했습니다.')+' 고친 뒤에는 다시 저장하세요.';ui()}}
 $('crop').onclick=()=>{cropping={...crop};showOrig=false;refresh();scrollTo(0,0)};
