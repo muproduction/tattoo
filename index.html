@@ -193,7 +193,7 @@ html.arapp{color-scheme:light;background:none}.arapp body{background:none}.arapp
 <div id="arcard" hidden></div>
 <div id="livehelp"><p>도안을 몸에 실제 크기로 대 보고, 크기를 재고, 촬영합니다. AR이 안 되는 기기에서는 일반 카메라가 켜집니다.</p>
 <ul class="notes"><li>밝은 곳에서 30~50cm 떨어져 천천히 움직이세요.</li><li>놓은 도안은 몸을 따라가지 않습니다.</li><li>잰 크기는 어림값이니 자로 확인하세요.</li><li>사진과 카메라 화면은 밖으로 보내지 않습니다.</li></ul></div>
-<p id="argoogle" hidden>이 앱은 Google에서 제공하는 Google Play Services for AR(ARCore)로 작동하며, <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a>이 적용됩니다.</p></section>
+<p id="argoogle" hidden>이 앱은 Google에서 제공하는 <a href="https://play.google.com/store/apps/details?id=com.google.ar.core" target="_blank" rel="noopener">Google Play Services for AR</a>(ARCore)로 작동하며, <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a>이 적용됩니다.</p></section>
 <section data-label="잰 크기" id="sizepage" hidden><h2>잰 크기</h2><div id="sizes"></div></section>
 <section data-label="몸 사진"><h2>몸 사진</h2>
 <div class="row"><label class="pick main" id="bodypick"><span>몸 사진 넣기</span><input id="bodyfile" type="file" accept="image/*"></label><button id="bodysave" aria-label="합친 사진 저장"></button></div>
@@ -214,7 +214,7 @@ html.arapp{color-scheme:light;background:none}.arapp body{background:none}.arapp
 <button id="keep" aria-pressed="false"><span>이 기기에 저장하기</span><i class="sw"></i></button>
 <div id="jobnew" hidden><input id="jobname" type="text" maxlength="40" autocomplete="off" placeholder="작업 이름" aria-label="작업 이름">
 <div class="row"><button id="jobsave" class="main">지금 작업 저장</button><button id="jobcopy" hidden>새로 저장</button></div></div>
-<ul class="notes"><li>고객 사진과 몸 사진도 함께 저장됩니다.</li><li>이 기기의 브라우저에만 남고 다른 기기에는 안 보입니다.</li><li>브라우저 기록을 지우면 사라질 수 있습니다.</li><li>같이 쓰는 기기에서는 꺼 두세요.</li><li><a href="https://muproduction.github.io/tattoo/privacy.html" target="_blank" rel="noopener" style="color:inherit">개인정보처리방침</a></li></ul></section>
+<ul class="notes"><li>고객 사진과 몸 사진도 함께 저장됩니다.</li><li id="keepwhere">이 기기의 브라우저에만 남고 다른 기기에는 안 보입니다.</li><li id="keeplost">브라우저 기록을 지우면 사라질 수 있습니다.</li><li>같이 쓰는 기기에서는 꺼 두세요.</li><li><a href="https://muproduction.github.io/tattoo/privacy.html" target="_blank" rel="noopener" style="color:inherit">개인정보처리방침</a></li></ul></section>
 <section data-label="이어 하기" id="joblist"><h2>이어 하기</h2><p id="jobempty">저장한 작업이 없습니다. 작업 저장에서 먼저 저장해 주세요.</p><div id="jobs"></div><div class="row"><button id="joball">모두 지우기</button></div></section>
 </div>
 </div>
@@ -550,7 +550,7 @@ let ar=null;
 const sub3=(a,b)=>a.map((v,i)=>v-b[i]),dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len3=a=>Math.hypot(...a),unit=a=>{const l=len3(a)||1;return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],along=(p,d,k)=>p.map((v,i)=>v+d[i]*k);
 const mul=(m,p)=>[0,1,2,3].map(i=>m[i]*p[0]+m[i+4]*p[1]+m[i+8]*p[2]+m[i+12]*(p.length>3?p[3]:1));
 // In the Android app (1.2 and later) the app itself runs the camera and AR behind this page; this stands in for the browser's WebXR
-let arBusy=false;const inApp=!!(window.TattooApp&&window.TattooApp.arStart);const canShot=inApp&&!!window.TattooApp.arShot;$('argoogle').hidden=!inApp;
+let arBusy=false;const inApp=!!(window.TattooApp&&window.TattooApp.arStart);const canShot=inApp&&!!window.TattooApp.arShot;$('argoogle').hidden=!inApp;if(window.TattooApp){$('keepwhere').textContent='이 휴대폰의 앱 안에만 남고 다른 기기에는 안 보입니다.';$('keeplost').textContent='앱을 지우거나 앱 데이터를 지우면 사라집니다.'}
 function appXr(){
   const A=window.TattooApp,root=document.documentElement;let s=null,cb=null,open=null,c=null;
   const done=()=>{if(!s)return;const e=s;s=cb=null;root.classList.remove('arapp');if(c)c.remove();e.dispatchEvent(new Event('end'))};
@@ -684,7 +684,7 @@ function sizesUi(){$('sizepage').hidden=!sizes.length;$('sizes').replaceChildren
   u.onclick=()=>{const o=inkBox(finished());if(!o)return;fillArea(r,o,0);const[a,b]=real(o);note=`도안을 가로 ${a.toFixed(1)} × 세로 ${b.toFixed(1)}cm로 맞췄습니다.`;refresh()};
   sure(x,()=>{sizes=sizes.filter(q=>q!==r);keepSizes();sizesUi()});return d}))}
 $('arsave').onclick=()=>{const a=ar;if(!a||!a.area)return;if(a.kept!==a.area||!sizes.includes(a.rec)){a.rec={...a.area,t:Date.now()};a.kept=a.area;sizes=[a.rec,...sizes].slice(0,20)}
-  a.said=keepSizes()?'크기를 저장했습니다. 사진 넣기의 잰 크기에서 볼 수 있습니다.':'이 브라우저에서는 크기를 저장할 수 없습니다.';sizesUi();arUi()};
+  a.said=keepSizes()?'크기를 저장했습니다. 사진 넣기의 잰 크기에서 볼 수 있습니다.':'이 기기에서는 크기를 저장할 수 없습니다.';sizesUi();arUi()};
 const what=()=>cropping?'crop':tab==='body'?(cam?'live':'body'):tab==='design'&&showOrig?'orig':'design';
 function paint(){
   if(!W)return;const k=what(),x=view.getContext('2d');let w=W,h=H;
@@ -885,7 +885,7 @@ async function store(mode,f){const d=await db();try{return await new Promise((ok
 let listNo=0;
 async function jobsUi(){
   const no=++listNo;press('keep',keep);$('jobnew').hidden=!keep;$('jobcopy').hidden=!curId;
-  let all=[];try{all=await store('readonly',s=>s.getAll())}catch{if(keep){note='이 브라우저에서는 작업을 저장할 수 없습니다.';ui()}}
+  let all=[];try{all=await store('readonly',s=>s.getAll())}catch{if(keep){note='이 기기에서는 작업을 저장할 수 없습니다.';ui()}}
   if(no!==listNo)return;
   all.sort((a,b)=>b.time-a.time);$('joball').hidden=!all.length;$('jobempty').hidden=!!all.length;const box=$('jobs');box.textContent='';
   for(const j of all){const d=document.createElement('div');d.className='job';d.innerHTML='<img alt=""><div><b></b><p></p><div class="row"><button>이어 하기</button><button>지우기</button></div></div>';
