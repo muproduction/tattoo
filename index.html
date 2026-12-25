@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
+<meta name="made" content="2026122501"><!-- 날짜와 순번. 화면을 고칠 때마다 올린다 -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>타투 도안 만들기</title>
 <meta name="claude:search" content="사진을 넣으면 타투 도안으로 바꿔 주는 도구. 라인, 블랙워크, 도트, 빗금, 음영을 미리보기로 비교해 고르고, 펜과 지우개와 글자로 다듬고, 몸 사진이나 실시간 카메라 화면에 얹어 본 뒤 실제 크기 PNG나 여러 장짜리 A4로 저장한다. 위는 흰 종이, 아래는 먹색 도구판에 주홍 버튼이 있는 모양. Photo to tattoo stencil maker, tattoo flash generator, tattoo try-on.">
@@ -224,26 +225,37 @@ html.arapp{color-scheme:light;background:none}.arapp body{background:none}.arapp
 <div class="row tiles" id="artools"><button id="armeasure">크기 재기</button><button id="arfill">도안 맞추기</button><button id="arsave">크기 저장</button><button id="arturn">돌리기</button><button id="arplace">다시 놓기</button><button id="arshot">촬영</button><button id="arplain">일반 카메라</button><button id="arskip">세로 건너뛰기</button><button id="arcancel">그만 재기</button></div></div></div>
 <script id="core">
 /*CONVERT: pure functions only, also run by _test/convert-test.js without a page*/
+// The two innermost loops of the blur as WebAssembly (made by _test/make-wasm.js): the same sums in the same order as the plain version below, about five times as fast
+const FAST=(()=>{try{return new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('AGFzbQEAAAABCQFgBX9/f39/AAMDAgAABQMBAAEHDQMBbQIAAWEAAAFkAAEK5AQClgICBH8FewNA/QwAAAAAAAAAAAAAAAAAAAAAIQr9DAAAAAAAAAAAAAAAAAAAAAAhC/0MAAAAAAAAAAAAAAAAAAAAACEM/QwAAAAAAAAAAAAAAAAAAAAAIQ0gASEGIAIhByAAIQUDQCAG/QoDACEJIAogCSAF/QAAAP3yAf3wASEKIAsgCSAF/QAAEP3yAf3wASELIAwgCSAF/QAAIP3yAf3wASEMIA0gCSAF/QAAMP3yAf3wASENIAVBCGohBSAGQQhqIQYgB0EBayIHDQALIAMgCv1e/VsCAAAgAyAL/V79WwIIACADIAz9Xv1bAhAAIAMgDf1e/VsCGAAgAEHAAGohACADQSBqIQMgBEEIayIEQQBKDQALC8kCAgR/BXtBACEIA0D9DAAAAAAAAAAAAAAAAAAAAAAhCv0MAAAAAAAAAAAAAAAAAAAAACEL/QwAAAAAAAAAAAAAAAAAAAAAIQz9DAAAAAAAAAAAAAAAAAAAAAAhDSABIQYgAiEHIAAhBQNAIAb9CgMAIQkgCiAJIAUoAgAgCGr9XQIA/V/98gH98AH9Xv1fIQogCyAJIAUoAgAgCGr9XQII/V/98gH98AH9Xv1fIQsgDCAJIAUoAgAgCGr9XQIQ/V/98gH98AH9Xv1fIQwgDSAJIAUoAgAgCGr9XQIY/V/98gH98AH9Xv1fIQ0gBUEEaiEFIAZBCGohBiAHQQFrIgcNAAsgAyAK/V79WwIAACADIAv9Xv1bAggAIAMgDP1e/VsCEAAgAyAN/V79WwIYACADQSBqIQMgCEEgaiEIIARBCGsiBEEASg0ACws='),c=>c.charCodeAt(0)))).exports}catch{return null}})();
 function gauss(a,w,h,s){
-  if(s<.3)return Float32Array.from(a);
-  const r=Math.ceil(s*2.6),k=[];let t=0;
-  for(let i=-r;i<=r;i++){const v=Math.exp(-(i*i)/(2*s*s));k.push(v);t+=v}
-  for(let i=0;i<k.length;i++)k[i]/=t;
-  const b=new Float32Array(w*h),c=new Float32Array(w*h);
+  if(s<.3)return new Float32Array(a);
+  const r=Math.ceil(s*2.6),m=2*r+1,n=w*h,k=new Float64Array(m);let t=0;
+  for(let i=-r;i<=r;i++){const v=Math.exp(-(i*i)/(2*s*s));k[i+r]=v;t+=v}
+  for(let i=0;i<m;i++)k[i]/=t;
+  if(FAST)try{
+    const up=v=>v+15&~15,R=up(m*12),B=up(R+(w+2*r+8)*8),C=up(B+(n+8)*4),more=C+(n+8)*4-FAST.m.buffer.byteLength;if(more>0)FAST.m.grow(Math.ceil(more/65536));
+    const M=FAST.m.buffer,tab=new Int32Array(M,m*8,m),row=new Float64Array(M,R,w+2*r+8);new Float64Array(M,0,m).set(k);
+    for(let y=0;y<h;y++){const o=y*w;row.fill(a[o],0,r);row.set(a.subarray(o,o+w),r);row.fill(a[o+w-1],w+r);FAST.a(R,0,m,B+o*4,w)}
+    for(let y=0;y<h;y++){for(let i=0;i<m;i++){const q=y+i-r;tab[i]=B+(q<0?0:q>=h?h-1:q)*w*4}FAST.d(m*8,0,m,C+y*w*4,w)}
+    return new Float32Array(M,C,n).slice();
+  }catch{} // not enough memory: the plain way
+  const b=new Float32Array(n),c=new Float32Array(n);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=0;const o=y*w;if(x>=r&&x<w-r)for(let i=-r;i<=r;i++)v+=k[i+r]*a[o+x+i];else for(let i=-r;i<=r;i++){const q=x+i;v+=k[i+r]*a[o+(q<0?0:q>=w?w-1:q)]}b[o+x]=v}
-  for(let i=-r;i<=r;i++){const f=k[i+r];for(let y=0;y<h;y++){const q=y+i,o=(q<0?0:q>=h?h-1:q)*w,p=y*w;for(let x=0;x<w;x++)c[p+x]+=f*b[o+x]}}
+  for(let y=0;y<h;y++){const p=y*w;for(let i=-r;i<=r;i++){const f=k[i+r],q=y+i,o=(q<0?0:q>=h?h-1:q)*w;for(let x=0;x<w;x++)c[p+x]+=f*b[o+x]}}
   return c;
 }
 // Wide blur worked out on a small copy
 function wide(a,w,h,s){
   const f=Math.max(1,Math.floor(s/6));if(f<2)return gauss(a,w,h,s);
-  const W=Math.ceil(w/f),H=Math.ceil(h/f),q=new Float32Array(W*H),c=new Float32Array(W*H);
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y/f|0)*W+(x/f|0);q[i]+=a[y*w+x];c[i]++}
+  const W=Math.ceil(w/f),H=Math.ceil(h/f),q=new Float32Array(W*H),c=new Float32Array(W*H),X0=new Int32Array(w),X1=new Int32Array(w),Z=new Float64Array(w);
+  for(let x=0;x<w;x++){const X=Math.min(W-1,Math.max(0,(x+.5)/f-.5));X0[x]=X;X1[x]=Math.min(W-1,X0[x]+1);Z[x]=X-X0[x]}
+  for(let y=0;y<h;y++){const p=y*w,o=(y/f|0)*W;for(let X=0,x=0;X<W;X++)for(const e=Math.min(w,x+f);x<e;x++){q[o+X]+=a[p+x];c[o+X]++}}
   for(let i=0;i<q.length;i++)q[i]/=c[i];
-  const g=gauss(q,W,H,s/f),o=new Float32Array(w*h);
-  for(let y=0;y<h;y++){const Y=Math.min(H-1,Math.max(0,(y+.5)/f-.5)),y0=Y|0,y1=Math.min(H-1,y0+1),v=Y-y0;
-    for(let x=0;x<w;x++){const X=Math.min(W-1,Math.max(0,(x+.5)/f-.5)),x0=X|0,x1=Math.min(W-1,x0+1),z=X-x0;
-      o[y*w+x]=(g[y0*W+x0]*(1-z)+g[y0*W+x1]*z)*(1-v)+(g[y1*W+x0]*(1-z)+g[y1*W+x1]*z)*v}}
+  const g=gauss(q,W,H,s/f),o=new Float32Array(w*h);let A=new Float64Array(w),B=new Float64Array(w),a0=-1,b0=-1;
+  const across=(y,T)=>{const p=y*W;for(let x=0;x<w;x++)T[x]=g[p+X0[x]]*(1-Z[x])+g[p+X1[x]]*Z[x]};
+  for(let y=0;y<h;y++){const Y=Math.min(H-1,Math.max(0,(y+.5)/f-.5)),y0=Y|0,y1=Math.min(H-1,y0+1),v=Y-y0,p=y*w;
+    if(a0!==y0){if(b0===y0){const t=A;A=B;B=t;b0=a0}else across(y0,A);a0=y0}if(b0!==y1){across(y1,B);b0=y1}
+    for(let x=0;x<w;x++)o[p+x]=A[x]*(1-v)+B[x]*v}
   return o;
 }
 // Walks each connected group of set pixels; drops it when keep(count, longest side) says no
@@ -252,42 +264,42 @@ function groups(m,w,h,keep){
   for(let s=0;s<m.length;s++){
     if(!m[s]||seen[s])continue;
     let a=0,b=1,x0=w,x1=0,y0=h,y1=0;q[0]=s;seen[s]=1;
-    while(a<b){const p=q[a++],x=p%w,y=(p-x)/w;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
-      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const n=Y*w+X;if(m[n]&&!seen[n]){seen[n]=1;q[b++]=n}}}
+    while(a<b){const p=q[a++],y=p/w|0,x=p-y*w;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      const l=x?-1:0,r=x<w-1?1:0;
+      for(let o=y?p-w:p,e=y<h-1?p+w:p;o<=e;o+=w)for(let n=o+l;n<=o+r;n++)if(m[n]&&!seen[n]){seen[n]=1;q[b++]=n}}
     if(!keep(b,Math.hypot(x1-x0+1,y1-y0+1)))for(let i=0;i<b;i++)m[q[i]]=0;
   }
   return m;
 }
 // Flood fill from the edges over pixels close to the median edge colour
 function background(d,w,h){
-  const e=[];for(let x=0;x<w;x++)e.push(x,(h-1)*w+x);for(let y=0;y<h;y++)e.push(y*w,y*w+w-1);
-  const med=c=>e.map(p=>d[p*4+c]).sort((a,b)=>a-b)[e.length>>1],R=med(0),G=med(1),B=med(2);
-  const near=p=>Math.hypot(d[p*4]-R,d[p*4+1]-G,d[p*4+2]-B)<52;
-  const m=new Uint8Array(w*h),q=new Int32Array(w*h);let a=0,b=0;
-  for(const p of e)if(!m[p]&&near(p)){m[p]=1;q[b++]=p}
-  while(a<b){const p=q[a++],x=p%w;for(const n of [x?p-1:-1,x<w-1?p+1:-1,p-w,p+w])if(n>=0&&n<w*h&&!m[n]&&near(n)){m[n]=1;q[b++]=n}}
+  const L=2*(w+h),med=c=>{const H=new Uint32Array(256);for(let x=0;x<w;x++){H[d[x*4+c]]++;H[d[((h-1)*w+x)*4+c]]++}for(let y=0;y<h;y++){H[d[y*w*4+c]]++;H[d[(y*w+w-1)*4+c]]++}let i=0,n=H[0];while(n<=L>>1)n+=H[++i];return i},R=med(0),G=med(1),B=med(2);
+  const n=w*h,m=new Uint8Array(n),q=new Int32Array(n);let b=0;
+  const go=p=>{if(m[p])return;const i=p*4,x=d[i]-R,y=d[i+1]-G,z=d[i+2]-B,s=x*x+y*y+z*z;if(s<2700||s<2709&&Math.hypot(x,y,z)<52){m[p]=1;q[b++]=p}};
+  for(let x=0;x<w;x++){go(x);go((h-1)*w+x)}for(let y=0;y<h;y++){go(y*w);go(y*w+w-1)}
+  for(let a=0;a<b;a++){const p=q[a],x=p%w;if(x)go(p-1);if(x<w-1)go(p+1);if(p>=w)go(p-w);if(p<n-w)go(p+w)}
   return m;
 }
 const step=(a,b,v)=>{v=Math.min(1,Math.max(0,(v-a)/(b-a)));return v*v*(3-2*v)};
 const N8=w=>[-w,-w+1,1,w+1,w,w-1,-1,-w-1];
-// Zhang-Suen thinning to one pixel wide centre lines
+// Which of the 256 neighbourhoods lose their middle pixel, for each of the two passes of Zhang-Suen thinning
+const THIN=[0,1].map(k=>Uint8Array.from({length:256},(_,v)=>{const N=[0,1,2,3,4,5,6,7].map(i=>v>>i&1),b=N.reduce((a,c)=>a+c),t=N.filter((c,i)=>!c&&N[(i+1)%8]).length,[n,,e,,s,,o]=N;return t===1&&b>1&&b<7&&(k?!(n&&e&&o)&&!(n&&s&&o):!(n&&e&&s)&&!(e&&s&&o))?1:0}));
+// Thinning to one pixel wide centre lines
 function thin(src,w,h){
-  const m=Uint8Array.from(src),N=N8(w);let list=[];
+  const m=Uint8Array.from(src);let L=0;
   for(let x=0;x<w;x++)m[x]=m[(h-1)*w+x]=0;for(let y=0;y<h;y++)m[y*w]=m[y*w+w-1]=0;
-  for(let i=0;i<m.length;i++)if(m[i])list.push(i);
+  for(let i=0;i<m.length;i++)if(m[i])L++;
+  const list=new Int32Array(L),del=new Int32Array(L);L=0;for(let i=0;i<m.length;i++)if(m[i])list[L++]=i;
   for(let go=1;go;){go=0;
-    for(let k=0;k<2;k++){const del=[];
-      for(const p of list){let b=0,t=0;for(let i=0;i<8;i++){const v=m[p+N[i]];b+=v;if(!v&&m[p+N[(i+1)%8]])t++}
-        if(t!==1||b<2||b>6)continue;
-        const n=m[p-w],e=m[p+1],s=m[p+w],o=m[p-1];
-        if(k?!(n&&e&&o)&&!(n&&s&&o):!(n&&e&&s)&&!(e&&s&&o))del.push(p)}
-      for(const p of del)m[p]=0;if(del.length){go=1;list=list.filter(p=>m[p])}}}
-  return{m,list};
+    for(const T of THIN){let D=0;
+      for(let i=0;i<L;i++){const p=list[i];if(T[m[p-w]|m[p-w+1]<<1|m[p+1]<<2|m[p+w+1]<<3|m[p+w]<<4|m[p+w-1]<<5|m[p-1]<<6|m[p-w-1]<<7])del[D++]=p}
+      if(!D)continue;go=1;for(let i=0;i<D;i++)m[del[i]]=0;let j=0;for(let i=0;i<L;i++)if(m[list[i]])list[j++]=list[i];L=j}}
+  return{m,list:list.subarray(0,L)};
 }
 // Joins line ends that point at each other, or at a line just ahead
 function bridge(m,w,h,gap,u){
   const{m:t,list}=thin(m,w,h),N=N8(w),ends=[],back=Math.max(5,Math.round(12*u));
-  for(const p of list){let c=0;for(const n of N)c+=t[p+n];if(c!==1)continue;
+  for(const p of list){if(t[p-w-1]+t[p-w]+t[p-w+1]+t[p-1]+t[p+1]+t[p+w-1]+t[p+w]+t[p+w+1]!==1)continue;
     let a=p,prev=-1,k=0;for(;k<back;k++){let nx=-1,cnt=0;for(const n of N)if(t[a+n]&&a+n!==prev){nx=a+n;cnt++}if(nx<0||(cnt>1&&k))break;prev=a;a=nx}
     if(k<3)continue;const x=p%w,y=p/w|0,X=a%w,Y=a/w|0,l=Math.hypot(x-X,y-Y)||1;ends.push({x,y,dx:(x-X)/l,dy:(y-Y)/l})}
   const R=Math.max(1,Math.round(.9*u)),line=(x0,y0,x1,y1)=>{const n=Math.ceil(Math.hypot(x1-x0,y1-y0))||1;for(let i=0;i<=n;i++){const X=Math.round(x0+(x1-x0)*i/n),Y=Math.round(y0+(y1-y0)*i/n);for(let b=-R+1;b<=R;b++)for(let a=-R+1;a<=R;a++)if(X+a>=0&&Y+b>=0&&X+a<w&&Y+b<h)m[(Y+b)*w+X+a]=1}};
@@ -302,72 +314,97 @@ function bridge(m,w,h,gap,u){
   });
   return joined;
 }
-// Photo pixels + settings -> ink amount 0..1 per pixel
-function convert(d,w,h,o){
-  const u=o.u||Math.max(w,h)/1000,n=w*h,ink=new Float32Array(n);let g=new Float32Array(n);
-  const hist=new Uint32Array(256),out=o.bg?background(d,w,h):null,fg=i=>!out||!out[i];let N=0;
-  for(let i=0;i<n;i++){const v=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];g[i]=v;if(fg(i)){hist[v|0]++;N++}}
+// The work on every single pixel sits in functions of its own: inside a generator the browser runs such loops many times slower at first
+function grey(d,g,H,out){const n=g.length;let N=0;for(let i=0,p=0;i<n;i++,p+=4){const v=.299*d[p]+.587*d[p+1]+.114*d[p+2];g[i]=v;if(!out||!out[i]){H[v|0]++;N++}}return N}
+function lift(g,out,lo,k,ga){const n=g.length;for(let i=0;i<n;i++){if(out&&out[i]){g[i]=255;continue}const v=Math.min(1,Math.max(0,(g[i]-lo)*k/255));g[i]=255*(ga===1?v:v**ga)}}
+function spread(g,M){const n=g.length,V=new Float32Array(n);for(let i=0;i<n;i++){const q=g[i]-M[i];V[i]=q*q}return V}
+function level(G,g,M,S,out,ev){const n=g.length;for(let i=0;i<n;i++){if(out&&out[i]){G[i]=g[i];continue}const q=1+ev*(Math.min(3.2,Math.max(1,52/(Math.sqrt(S[i])+9)))-1),B=M[i]+(M[i]<165?(165-M[i])*ev*.8:0);G[i]=Math.min(255,Math.max(0,B+(g[i]-M[i])*q))}}
+function less(E,a){const n=E.length;for(let i=0;i<n;i++)E[i]-=a[i]}
+function mean(a){const n=a.length;let m=0;for(let i=0;i<n;i++)m+=a[i]/n;return m}
+function hue(d,g,mg,out,two){const n=g.length,c=new Float32Array(n);let mc=0,cv=0;for(let i=0,p=0;i<n;i++,p+=4){const v=out&&out[i]?0:two?(d[p]+d[p+1])/2-d[p+2]:d[p]-d[p+1];c[i]=v;mc+=v/n}for(let i=0;i<n;i++)cv+=(c[i]-mc)*(g[i]-mg);return{c,cv}}
+function most(E,y,x,sg){const n=E.length;for(let i=0;i<n;i++){const v=(y[i]-x[i])*sg;if(v>E[i])E[i]=v}}
+function trace(E,w,h,t,join){
+  const n=w*h,weak=t*(1-.62*join),m=new Uint8Array(n),q=new Int32Array(n);let A=0,B=0;for(let i=0;i<n;i++)if(E[i]>t){m[i]=1;q[B++]=i}
+  if(join>0)while(A<B){const p=q[A++],y=p/w|0,x=p-y*w,l=x?-1:0,r=x<w-1?1:0;for(let o=y?p-w:p,e=y<h-1?p+w:p;o<=e;o+=w)for(let z=o+l;z<=o+r;z++)if(!m[z]&&E[z]>weak){m[z]=1;q[B++]=z}}
+  return m}
+function firm(e,a,b){const n=e.length;for(let i=0;i<n;i++)e[i]=step(a,b,e[i])}
+function dark(tone,out,inv,H){const n=tone.length,k=new Float32Array(n);for(let i=0;i<n;i++){const v=Math.min(1,Math.max(0,tone[i]/255));k[i]=inv?v:1-v;if(!out||!out[i])H[k[i]*255|0]++}return k}
+function above(k,out,L){const n=k.length,m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=(!out||!out[i])&&k[i]>L?1:0;return m}
+function flip(m){const n=m.length;for(let i=0;i<n;i++)m[i]^=1}
+function add(ink,e){const n=ink.length;for(let i=0;i<n;i++)ink[i]=Math.max(ink[i],step(.36,.64,e[i]))}
+function light(k,out,p){const n=k.length;for(let i=0;i<n;i++)k[i]=out&&out[i]?0:p===1?k[i]:k[i]**p}
+function shade(ink,k,amt){const n=ink.length;for(let i=0;i<n;i++)ink[i]=Math.max(ink[i],Math.min(1,k[i]**1.2*amt*1.8))}
+function hatch(ink,dk,w,h,u,amt){const P=9*u;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,v=Math.min(1,dk[i]*(.4+amt*1.3)),wd=Math.max(0,v-.14)*.95;if(wd<=0)continue;
+  const f=Math.abs((((x+y)/Math.SQRT2)/P)%1-.5)*2;ink[i]=Math.max(ink[i],step(1-wd-.12,1-wd+.12,f))}}
+// Error diffusion on a coarse grid gives evenly spread dots whose density follows the tone
+function dots(ink,dk,w,h,u,amt){
+  const P=4.6*u,cw=Math.ceil(w/P),ch=Math.ceil(h/P),er=new Float32Array(cw*ch),R=P*.3;let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let j=0;j<ch;j++)for(let i=0;i<cw;i++)er[j*cw+i]=Math.max(0,dk[Math.min(h-1,(j+.5)*P|0)*w+Math.min(w-1,(i+.5)*P|0)]-.05)**1.2*(.25+amt*1.4);
+  for(let j=0;j<ch;j++){const r=j%2===0;for(let z=0;z<cw;z++){const i=r?z:cw-1-z,c=j*cw+i,v=er[c],on=v>.35+rnd()*.3,E=v-(on?1:0),D=r?1:-1,ad=(I,J,f)=>{if(I>=0&&I<cw&&J<ch)er[J*cw+I]+=E*f};
+    ad(i+D,j,7/16);ad(i-D,j+1,3/16);ad(i,j+1,5/16);ad(i+D,j+1,1/16);
+    if(on){const X=(i+.5+(rnd()-.5)*.5)*P,Y=(j+.5+(rnd()-.5)*.5)*P;
+      for(let y=Math.max(0,Y-R-1|0);y<=Math.min(h-1,Y+R+1);y++)for(let x=Math.max(0,X-R-1|0);x<=Math.min(w-1,X+R+1);x++){const v=Math.min(1,Math.max(0,R+.5-Math.hypot(x+.5-X,y+.5-Y))),c=y*w+x;if(v>ink[c])ink[c]=v}}}}
+}
+// Photo pixels + settings -> ink amount 0..1 per pixel, one step at a time so that whoever runs it can stop in between.
+// K keeps what earlier runs on the same photo worked out: a changed setting only redoes the steps that depend on it
+function* steps(d,w,h,o,K={}){
+  const u=o.u||Math.max(w,h)/1000,n=w*h,ev=o.even/100,cl=o.clean/100,ka=[o.bg,o.even,u].join(),kb=ka+'/'+o.simple,kc=kb+'/'+o.thick,kd=kc+'/'+[o.detail,o.join,o.clean];
   const pct=(H,T,f)=>{let c=0,i=0;while(i<H.length-1&&(c+=H[i])<T*f)i++;return i};
-  const lo=pct(hist,N,.008),hi=pct(hist,N,.992);
-  if(!N||hi-lo<8)return ink; // nothing but one flat colour
-  const k=255/Math.max(24,hi-lo),ev=o.even/100;
-  // Lift dark photos first, then even out light area by area
-  const mid=Math.min(255,Math.max(4,(pct(hist,N,.5)-lo)*k))/255,gm=mid<.45?Math.max(.38,Math.log(.45)/Math.log(mid)):1,ga=1+(gm-1)*Math.min(1,ev*2);
-  for(let i=0;i<n;i++)g[i]=fg(i)?255*Math.min(1,Math.max(0,(g[i]-lo)*k/255))**ga:255;
-  const lit=o.inv?g.slice():null; // turned-over tones keep the photo's own light
-  if(ev>0){
-    const M=wide(g,w,h,70*u),V=new Float32Array(n);for(let i=0;i<n;i++)V[i]=(g[i]-M[i])**2;const S=wide(V,w,h,70*u);
-    for(let i=0;i<n;i++)if(fg(i)){const G=1+ev*(Math.min(3.2,Math.max(1,52/(Math.sqrt(S[i])+9)))-1),B=M[i]+(M[i]<165?(165-M[i])*ev*.8:0);g[i]=Math.min(255,Math.max(0,B+(g[i]-M[i])*G))}
+  // 1. Light: levels, dark photos lifted, then evened out area by area
+  if(!K.a||K.a.key!==ka){
+    K.a=K.b=K.c=K.d=K.t=null;
+    const g=new Float32Array(n),hist=new Uint32Array(256),out=o.bg?K.bg||(K.bg=background(d,w,h)):null,N=grey(d,g,hist,out);
+    const lo=pct(hist,N,.008),hi=pct(hist,N,.992);
+    if(!N||hi-lo<8)K.a={key:ka,flat:true}; // nothing but one flat colour
+    else{
+      const k=255/Math.max(24,hi-lo),mid=Math.min(255,Math.max(4,(pct(hist,N,.5)-lo)*k))/255,gm=mid<.45?Math.max(.38,Math.log(.45)/Math.log(mid)):1,ga=1+(gm-1)*Math.min(1,ev*2);
+      lift(g,out,lo,k,ga);let G=g;yield;
+      if(ev>0){
+        const M=wide(g,w,h,70*u);yield;G=spread(g,M);const S=wide(G,w,h,70*u);yield;level(G,g,M,S,out,ev);
+      }
+      K.a={key:ka,g:G,lit:g,out,N,k};yield;
+    }
   }
-  const bl=(.5+o.simple/100*5)*u,base=gauss(g,w,h,bl),s=(.8+o.thick/100*1.6)*u,a=gauss(base,w,h,s),E=gauss(base,w,h,s*1.6);
-  for(let i=0;i<n;i++)E[i]-=a[i];
-  // Colour borders count too: yellow on pink has no light-dark edge
-  for(const f of [p=>d[p]-d[p+1],p=>(d[p]+d[p+1])/2-d[p+2]]){
-    const c=new Float32Array(n);let mc=0,mg=0,cv=0;for(let i=0;i<n;i++){c[i]=fg(i)?f(i*4):0;mc+=c[i]/n;mg+=g[i]/n}
-    for(let i=0;i<n;i++)cv+=(c[i]-mc)*(g[i]-mg);
-    const sg=(cv<0?-1:1)*.55*Math.min(2.2,k),r=Math.hypot(bl,1.5*u),x=gauss(c,w,h,Math.hypot(r,s)),y=gauss(c,w,h,Math.hypot(r,s*1.6));
-    for(let i=0;i<n;i++){const v=(y[i]-x[i])*sg;if(v>E[i])E[i]=v}
+  const{g,lit,out,N,k,flat}=K.a;if(flat)return new Float32Array(n);
+  // 2. Small detail smoothed away
+  const bl=(.5+o.simple/100*5)*u;if(!K.b||K.b.key!==kb){K.b=K.c=K.d=K.t=null;K.b={key:kb,base:gauss(g,w,h,bl)};yield}
+  const base=K.b.base;
+  // 3. How strong an edge is at every point
+  if(!K.c||K.c.key!==kc){
+    K.c=K.d=null;const s=(.8+o.thick/100*1.6)*u,a=gauss(base,w,h,s);yield;const E=gauss(base,w,h,s*1.6);less(E,a);yield;
+    // Colour borders count too: yellow on pink has no light-dark edge
+    const mg=mean(g);
+    for(const two of[false,true]){
+      const{c,cv}=hue(d,g,mg,out,two),sg=(cv<0?-1:1)*.55*Math.min(2.2,k),r=Math.hypot(bl,1.5*u),x=gauss(c,w,h,Math.hypot(r,s));yield;most(E,gauss(c,w,h,Math.hypot(r,s*1.6)),x,sg);yield}
+    K.c={key:kc,E}}
+  // 4. Lines: strong edges start one, weaker neighbours continue it, specks go, gaps close
+  if(!K.d||K.d.key!==kd){
+    K.d=null;const join=o.join/100,m=trace(K.c.E,w,h,.9+12*((1-o.detail/100)**2),join);
+    groups(m,w,h,(c,l)=>l>(3+cl*9)*u);yield;
+    if(join>0){bridge(m,w,h,(5+join*26)*u,u);yield}
+    groups(m,w,h,(c,l)=>l>(6+cl*70)*u&&c>(20+cl*120+o.simple)*u*u);yield;
+    const e=gauss(new Float32Array(m),w,h,(.8+o.thick/100*1.8)*u),cut=.46-o.thick/100*.28;firm(e,cut-.14,cut+.14);
+    K.d={key:kd,line:e};yield;
   }
-  const t=.9+12*((1-o.detail/100)**2),join=o.join/100,weak=t*(1-.62*join),m=new Uint8Array(n),q=new Int32Array(n);
-  // Strong edges start a line, weaker neighbours continue it
-  let A=0,B=0;for(let i=0;i<n;i++)if(E[i]>t){m[i]=1;q[B++]=i}
-  if(join>0)while(A<B){const p=q[A++],x=p%w,y=(p-x)/w;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const z=Y*w+X;if(!m[z]&&E[z]>weak){m[z]=1;q[B++]=z}}}
-  const cl=o.clean/100;
-  groups(m,w,h,(c,l)=>l>(3+cl*9)*u);
-  if(join>0)bridge(m,w,h,(5+join*26)*u,u);
-  groups(m,w,h,(c,l)=>l>(6+cl*70)*u&&c>(20+cl*120+o.simple)*u*u);
-  const e=gauss(Float32Array.from(m),w,h,(.8+o.thick/100*1.8)*u),cut=.46-o.thick/100*.28;
-  for(let i=0;i<n;i++)ink[i]=step(cut-.14,cut+.14,e[i]);
-  if(o.mode==='line')return ink;
-  const tone=gauss(lit||base,w,h,lit?Math.hypot(bl,2*u):2*u),amt=o.tone/100,dk=new Float32Array(n),H=new Uint32Array(256);
-  for(let i=0;i<n;i++){const v=Math.min(1,Math.max(0,tone[i]/255));dk[i]=o.inv?v:1-v;if(fg(i))H[dk[i]*255|0]++}
+  const ink=K.d.line.slice();if(o.mode==='line')return ink;
+  // 5. Shading from the smoothed light; turned-over tones keep the photo's own light
+  const kt=kb+'/'+o.inv;if(!K.t||K.t.key!==kt){K.t={key:kt,tone:gauss(o.inv?lit:base,w,h,o.inv?Math.hypot(bl,2*u):2*u)};yield}
+  const amt=o.tone/100,H=new Uint32Array(256),dk=dark(K.t.tone,out,o.inv,H);
   if(o.mode==='black'){
     // Otsu split of this photo's own tones, never more than about two fifths black by itself
     let sum=0,sb=0,wb=0,mx=-1,T=128;for(let i=0;i<256;i++)sum+=i*H[i];
     for(let i=0;i<255;i++){wb+=H[i];sb+=i*H[i];if(!wb||wb===N)continue;const v=wb*(N-wb)*(sb/wb-(sum-sb)/(N-wb))**2;if(v>mx){mx=v;T=i+1}}
     let c=0;for(let i=T;i<256;i++)c+=H[i];const auto=Math.min(.4,Math.max(.01,c/N)),want=amt<.5?.004+(auto-.004)*amt*2:auto+(.82-auto)*(amt*2-1);
-    const L=(pct(H,N,1-want)+.5)/255,bm=new Uint8Array(n);for(let i=0;i<n;i++)bm[i]=fg(i)&&dk[i]>L?1:0;
-    const sz=(60+cl*700)*u*u;groups(bm,w,h,c=>c>sz);for(let i=0;i<n;i++)bm[i]^=1;groups(bm,w,h,c=>c>sz*.6);
-    const f=gauss(Float32Array.from(bm,v=>1-v),w,h,1.3*u);for(let i=0;i<n;i++)ink[i]=Math.max(ink[i],step(.36,.64,f[i]));
-    return ink;
+    const bm=above(dk,out,(pct(H,N,1-want)+.5)/255);
+    const sz=(60+cl*700)*u*u;groups(bm,w,h,c=>c>sz);yield;flip(bm);groups(bm,w,h,c=>c>sz*.6);yield;
+    flip(bm);add(ink,gauss(new Float32Array(bm),w,h,1.3*u));return ink;
   }
   // Keep the average shading light enough to read as a drawing
   let p=1;for(;p<4;p+=.15){let z=0;for(let i=0;i<256;i++)z+=H[i]*(i/255)**p;if(z/N<.3)break}
-  for(let i=0;i<n;i++)dk[i]=fg(i)?dk[i]**p:0;
-  if(o.mode==='shade')for(let i=0;i<n;i++)ink[i]=Math.max(ink[i],Math.min(1,dk[i]**1.2*amt*1.8));
-  if(o.mode==='hatch'){const P=9*u;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,v=Math.min(1,dk[i]*(.4+amt*1.3)),wd=Math.max(0,v-.14)*.95;if(wd<=0)continue;
-    const f=Math.abs((((x+y)/Math.SQRT2)/P)%1-.5)*2;ink[i]=Math.max(ink[i],step(1-wd-.12,1-wd+.12,f))}}
-  if(o.mode==='dot'){
-    // Error diffusion on a coarse grid gives evenly spread dots whose density follows the tone
-    const P=4.6*u,cw=Math.ceil(w/P),ch=Math.ceil(h/P),er=new Float32Array(cw*ch),R=P*.3;let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-    for(let j=0;j<ch;j++)for(let i=0;i<cw;i++)er[j*cw+i]=Math.max(0,dk[Math.min(h-1,(j+.5)*P|0)*w+Math.min(w-1,(i+.5)*P|0)]-.05)**1.2*(.25+amt*1.4);
-    for(let j=0;j<ch;j++){const r=j%2===0;for(let z=0;z<cw;z++){const i=r?z:cw-1-z,c=j*cw+i,v=er[c],on=v>.35+rnd()*.3,E=v-(on?1:0),D=r?1:-1,ad=(I,J,f)=>{if(I>=0&&I<cw&&J<ch)er[J*cw+I]+=E*f};
-      ad(i+D,j,7/16);ad(i-D,j+1,3/16);ad(i,j+1,5/16);ad(i+D,j+1,1/16);
-      if(on){const X=(i+.5+(rnd()-.5)*.5)*P,Y=(j+.5+(rnd()-.5)*.5)*P;
-        for(let y=Math.max(0,Y-R-1|0);y<=Math.min(h-1,Y+R+1);y++)for(let x=Math.max(0,X-R-1|0);x<=Math.min(w-1,X+R+1);x++){const v=Math.min(1,Math.max(0,R+.5-Math.hypot(x+.5-X,y+.5-Y))),c=y*w+x;if(v>ink[c])ink[c]=v}}}}
-  }
+  light(dk,out,p);yield;(o.mode==='shade'?shade(ink,dk,amt):o.mode==='hatch'?hatch(ink,dk,w,h,u,amt):o.mode==='dot'&&dots(ink,dk,w,h,u,amt));
   return ink;
 }
+const convert=(d,w,h,o)=>{for(const g=steps(d,w,h,o);;){const r=g.next();if(r.done)return r.value}};
 // Squared distance to the nearest pixel where f is 0
 function dist2(f,w,h){
   const INF=1e12,o=new Float64Array(w*h),L=Math.max(w,h),v=new Int32Array(L),z=new Float64Array(L+1),r=new Float64Array(L);
@@ -386,6 +423,33 @@ function check(on,w,h,minLine,minGap){
   const a=groups(left(on,minLine),w,h,(c,l)=>l>=Math.max(4,minLine*2)),b=groups(left(not(on),minGap),w,h,(c,l)=>l>=Math.max(4,minGap*1.5));
   for(let i=0;i<n;i++)res[i]=a[i]?1:b[i]?2:0;
   return res;
+}
+// Box around everything stronger than `least`, as fractions of the picture (d: four numbers per pixel, the last is the strength)
+function area(d,w,h,least){
+  const row=y=>{for(let i=y*w*4+3,e=i+w*4;i<e;i+=4)if(d[i]>least)return true;return false};let t=0,b=h-1,l=w,r=-1;
+  while(t<h&&!row(t))t++;if(t===h)return null;while(!row(b))b--;
+  for(let y=t;y<=b;y++){const o=y*w*4+3;for(let x=0;x<l;x++)if(d[o+x*4]>least){l=x;break}for(let x=w-1;x>r;x--)if(d[o+x*4]>least){r=x;break}}
+  return{x:l/w,y:t/h,w:(r-l+1)/w,h:(b-t+1)/h};
+}
+// Does the work, inside the worker or (without one) on the page: a small version first so that something shows at once, then the full one, then a sample of every style.
+// Newer settings stop whatever is left between two steps; the small version is always finished, so a slider being dragged keeps showing something
+function serve(post){
+  let P=null,want=null,busy=false,wake=null;const ch=new MessageChannel(),turn=()=>new Promise(r=>{wake=r;ch.port2.postMessage(0)});ch.port1.onmessage=()=>wake();
+  const run=async(p,o,whole)=>{const g=steps(p.d,p.w,p.h,o,p.K||(p.K={}));for(;;){const r=g.next();if(r.done)return r.value;if(!whole){await turn();if(want)return null}}};
+  async function go(){
+    for(busy=true;want;){
+      const m=want,Q=P;want=null;
+      const give=(kind,p,a,mode)=>{const px=new Uint8ClampedArray(a.length*4),[R,G,B]=m.rgb;for(let i=0,j=0;i<a.length;i++,j+=4){px[j]=R;px[j+1]=G;px[j+2]=B;px[j+3]=a[i]*255}
+        post({no:m.no,pic:m.pic,color:m.color,kind,mode,w:p.w,h:p.h,px,box:mode?null:area(px,p.w,p.h,m.o.mode==='shade'?20:110)},[px.buffer])};
+      try{
+        if(Q.small){give('small',Q.small,await run(Q.small,m.o,true));await turn();if(want)continue}
+        let a=await run(Q.full,m.o);if(!a)continue;give('full',Q.full,a);
+        for(const mode of['line','black','dot','hatch','shade']){a=await run(Q.th,{...m.o,mode,u:.5});if(!a)break;give('th',Q.th,a,mode)}
+      }catch{post({no:m.no,pic:m.pic,bad:true})}}
+    busy=false}
+  return m=>{
+    if(m.check){let r=null;try{r=check(...m.a)}catch{}post({check:m.check,r},r?[r.buffer]:[]);return}
+    if(m.pics)P=m.pics;want=m;if(!busy)go()};
 }
 /*END*/
 </script>
@@ -447,44 +511,42 @@ $('arsl').innerHTML=slider(['arcm','도안 가로',1,40,.1]);$('textsl').innerHT
 $('bodysl').innerHTML=`<div data-grip="move">${slider(['bsize','도안 크기',3,150])+slider(['bcm','도안 가로',1,60,.1])+slider(['brot','각도',-180,180])+slider(['bop','진하기',20,100])}</div><div data-grip="tilt">${slider(['btx','좌우 기울기',-75,75])+slider(['bty','상하 기울기',-75,75])}</div><div data-grip="bend">${slider(['bbx','좌우 휘기',-100,100])+slider(['bby','상하 휘기',-100,100])}</div>`;
 $('checksl').innerHTML=slider(['minLine','가는 선 기준',.1,2,.1])+slider(['minGap','붙은 선 기준',.1,3,.1]);
 
-// Heavy work runs beside the page so sliders stay smooth; falls back to the page itself
-let worker=null,jobNo=0;const waits=new Map();
-const local=(kind,a)=>kind==='convert'?convert(...a):check(...a);
+// Heavy work runs beside the page so sliders stay smooth; without a worker, or when it breaks, the page does it itself a step at a time
+let worker=null,local=null,checkId=0;const checks=new Map();
 try{
-  worker=new Worker(URL.createObjectURL(new Blob([$('core').textContent+';onmessage=e=>{const[i,k,a]=e.data;try{const r=k==="convert"?convert(...a):check(...a);postMessage([i,r],[r.buffer])}catch(x){postMessage([i,null])}}'],{type:'text/javascript'})));
-  const own=w=>{try{w.done(local(w.kind,w.a))}catch(x){w.fail(x)}}; // the page tries once more itself; when that fails too, whoever asked is told
-  worker.onmessage=e=>{const w=waits.get(e.data[0]);waits.delete(e.data[0]);if(w){if(e.data[1])w.done(e.data[1]);else own(w)}};
-  worker.onerror=()=>{worker=null;for(const w of waits.values())own(w);waits.clear()};
+  worker=new Worker(URL.createObjectURL(new Blob([$('core').textContent+';const take=serve((m,t)=>postMessage(m,t));onmessage=e=>take(e.data)'],{type:'text/javascript'})));
+  worker.onmessage=e=>made(e.data);worker.onerror=()=>alone();
 }catch{worker=null}
-const work=async(kind,...a)=>worker?new Promise((done,fail)=>{waits.set(++jobNo,{done,fail,kind,a});worker.postMessage([jobNo,kind,a])}):local(kind,a);
+const send=(m,t)=>{if(worker)worker.postMessage(m,t);else(local=local||serve(made))(m)};
+function alone(){if(worker)worker.terminate();worker=null;sent=null;for(const q of checks.values())q[1](new Error('worker'));checks.clear();if(running)redo()}
+const inspect=(...a)=>new Promise((ok,no)=>{checks.set(++checkId,[ok,no]);send({check:checkId,a},[a[0].buffer])});
 
 const rgb=()=>[1,3,5].map(i=>parseInt(st.color.slice(i,i+2),16));
-function tint(c,a,w,h){c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),C=rgb();for(let i=0;i<a.length;i++){im.data[i*4]=C[0];im.data[i*4+1]=C[1];im.data[i*4+2]=C[2];im.data[i*4+3]=a[i]*255}x.putImageData(im,0,0)}
+const dye=c=>{const x=c.getContext('2d');x.globalCompositeOperation='source-in';x.fillStyle=st.color;x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='source-over'}; // new colour, same strength
 const pixels=c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data;
 
 /* strokes are kept in picture coordinates, letters in the coordinates you see */
 function stroke(x,s,from=0){x.save();x.globalCompositeOperation=s.t==='pen'?'source-over':'destination-out';x.strokeStyle=st.color;x.lineCap=x.lineJoin='round';x.lineWidth=s.r*2;x.beginPath();
   const p=s.p.slice(Math.max(0,from-1));p.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));if(p.length<2)x.lineTo(p[0][0]+.1,p[0][1]);x.stroke();x.restore()}
-function rebuild(){artCache=null;layer.width=W;layer.height=H;const x=layer.getContext('2d');if(ink&&design.width===W&&design.height===H)x.drawImage(design,0,0);for(const s of ops)stroke(x,s)}
+function rebuild(){layerNo++;const x=sized(layer,W,H);if(ink&&design.width===W&&design.height===H)x.drawImage(design,0,0);for(const s of ops)stroke(x,s)}
 const fontOf=(t,z)=>`${z}px "${FONTS[t.f][0]}","Song Myung","Malgun Gothic",serif`;
 const lines=t=>t.t.split('\n'), zOf=t=>t.z/100*Math.max(W,H);
 function textBox(x,t){const z=zOf(t);x.save();x.font=fontOf(t,z);const w=Math.max(z*.5,...lines(t).map(l=>x.measureText(l).width));x.restore();return[w,lines(t).length*z*1.15]}
 function drawText(x,t){const z=zOf(t);x.save();x.translate(t.x,t.y);x.rotate(t.r*Math.PI/180);x.font=fontOf(t,z);x.fillStyle=st.color;x.textAlign='center';x.textBaseline='middle';
   lines(t).forEach((l,i,a)=>x.fillText(l,0,(i-(a.length-1)/2)*z*1.15));x.restore()}
-function loadFont(t){if(document.fonts)document.fonts.load(fontOf(t,40),t.t||'가').then(()=>{artCache=null;paint()},()=>{})}
+function loadFont(t){if(document.fonts)document.fonts.load(fontOf(t,40),t.t||'가').then(()=>{fontNo++;paint()},()=>{})}
 function compose(x){x.save();if(st.mirror){x.translate(W,0);x.scale(-1,1)}x.drawImage(layer,0,0);x.restore();for(const t of texts)drawText(x,t)}
 function finished(){const c=mk(W,H);compose(c.getContext('2d'));return c}
 // Tilt and bend: the design is laid on a small net, the net is curled and turned in space, then each cell is drawn where it lands
-let shape={};
+let shape={},stir=0;const settle=()=>{clearTimeout(stir);stir=setTimeout(()=>{stir=0;paint()},180)}; // while it is being moved a coarser net will do
 function shaped(art){
   const{tx,ty,bx,by}=pose,w=art.width,h=art.height;if(!tx&&!ty&&!bx&&!by)return{c:art,x:w/2,y:h/2};
-  const key=[tx,ty,bx,by].join();if(shape.art===art&&shape.key===key)return shape;if(shape.c)shape.c.width=shape.c.height=0; // hand its memory back at once
-  const N=20,M=Math.max(w,h),D=Math.PI/180,cx=Math.cos(tx*D),sx=Math.sin(tx*D),cy=Math.cos(ty*D),sy=Math.sin(ty*D),P=[];
+  const N=stir?10:20,key=[tx,ty,bx,by,N].join();if(shape.art===art&&shape.key===key)return shape;if(shape.c)shape.c.width=shape.c.height=0; // hand its memory back at once
+  const M=Math.max(w,h),D=Math.PI/180,cx=Math.cos(tx*D),sx=Math.sin(tx*D),cy=Math.cos(ty*D),sy=Math.sin(ty*D),P=[];
   const curl=(u,len,b)=>{const a=b/100*165*D;if(Math.abs(a)<.01)return[u,0];const R=len/a;return[R*Math.sin(u/R),-R*(1-Math.cos(u/R))]};
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){
-    const[a,za]=curl((i/N-.5)*w/M,w/M,bx),[b,zb]=curl((j/N-.5)*h/M,h/M,by),z=za+zb,X=a*cx+z*sx,Z=z*cx-a*sx,Y=b*cy+Z*sy,Q=Z*cy-b*sy,f=2.4/(2.4-Q)*M;
-    P.push([X*f,Y*f]);x0=Math.min(x0,X*f);x1=Math.max(x1,X*f);y0=Math.min(y0,Y*f);y1=Math.max(y1,Y*f)}
+  const land=(u,v)=>{const[a,za]=curl((u-.5)*w/M,w/M,bx),[b,zb]=curl((v-.5)*h/M,h/M,by),z=za+zb,X=a*cx+z*sx,Z=z*cx-a*sx,Y=b*cy+Z*sy,Q=Z*cy-b*sy,f=2.4/(2.4-Q)*M;return[X*f,Y*f]};
+  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const[X,Y]=land(i/N,j/N);P.push([X,Y]);x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}
   const c=mk(x1-x0+4,y1-y0+4),g=c.getContext('2d'),ox=2-x0,oy=2-y0;g.imageSmoothingQuality='high';
   const tri=(A,B,C,a,b,d,X,Y,W1,H1)=>{ // A,B,C on the picture; a,b,d where they land
     const k=(b[0]-a[0])*(d[1]-a[1])-(d[0]-a[0])*(b[1]-a[1]);if(k<=.01)return; // turned away from the eye
@@ -496,11 +558,15 @@ function shaped(art){
   const cw=w/N,ch=h/N;
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*(N+1)+i,X=i*cw,Y=j*ch,a=[X,Y],b=[X+cw,Y],d=[X,Y+ch],e=[X+cw,Y+ch];
     tri(a,b,d,P[k],P[k+1],P[k+N+1],X,Y,cw,ch);tri(b,e,d,P[k+1],P[k+N+2],P[k+N+1],X,Y,cw,ch)}
+  if(stir){const o=inkBox(art);if(o){let l=1e9,t=1e9,r=-1e9,b=-1e9;for(let j=0;j<=8;j++)for(let i=0;i<=8;i++){const[X,Y]=land(o.x+o.w*i/8,o.y+o.h*j/8);l=Math.min(l,X);r=Math.max(r,X);t=Math.min(t,Y);b=Math.max(b,Y)}
+    boxes.set(c,{x:(l+ox)/c.width,y:(t+oy)/c.height,w:(r-l)/c.width,h:(b-t)/c.height})}} // close enough for the size lines until it rests
   return shape={art,key,c,x:ox,y:oy}}
 function placed(x,w,h,art){const f=pose.s/100*w/art.width;x.save();x.globalCompositeOperation='multiply';x.globalAlpha=pose.o/100;x.translate(pose.x*w,pose.y*h);x.rotate(pose.r*Math.PI/180);x.scale(f,f);x.imageSmoothingQuality='high';const g=shaped(art);x.drawImage(g.c,-g.x,-g.y);x.restore()}
-let artCache=null;
+// The finished design, kept until something in it changes
+let artCache=null,artKey='',layerNo=0,fontNo=0;
+function bodyArt(){const k=[layerNo,fontNo,st.mirror,st.color,JSON.stringify(texts)].join();if(!artCache||k!==artKey){if(artCache)artCache.width=artCache.height=0;artCache=finished();artKey=k}return artCache}
 // ppc: pixels of the body photo in one centimetre, known for photos taken in AR. Then the size on the photo and the size to save are one and the same
-let ppc=null,lastAr=null;const scaled=()=>!!(ppc&&body&&!cam),bodyArt=()=>artCache||(artCache=finished());
+let ppc=null,lastAr=null;const scaled=()=>!!(ppc&&body&&!cam);
 function setSize(v){if(scaled()){st.cm=clamp(v/100*body.width/ppc,2,60);marks=null}else pose.s=clamp(v,3,150)}
 // Width and height written beside the design, on the screen and in the saved photo
 function sizeMarks(x,w,h,px,art,names=true){
@@ -516,26 +582,28 @@ function sizeMarks(x,w,h,px,art,names=true){
 const boxes=new WeakMap();
 function inkBox(art,max=1200){
   if(boxes.has(art))return boxes.get(art);
-  const f=Math.min(1,max/Math.max(art.width,art.height)),least=st.mode==='shade'?20:110,c=mk(art.width*f,art.height*f),x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(art,0,0,c.width,c.height);
-  const d=pixels(c),w=c.width,h=c.height;let a=w,b=h,e=-1,g=-1;for(let i=3,n=0;i<d.length;i+=4,n++)if(d[i]>least){const X=n%w,Y=n/w|0;if(X<a)a=X;if(X>e)e=X;if(Y<b)b=Y;if(Y>g)g=Y}
-  const o=e<0?null:{x:a/w,y:b/h,w:(e-a+1)/w,h:(g-b+1)/h};boxes.set(art,o);return o}
+  if(art===artCache&&ink&&ink.box!==undefined&&!ops.length&&!texts.length){const q=ink.box,o=q&&st.mirror?{...q,x:1-q.x-q.w}:q;boxes.set(art,o);return o} // came with the design
+  const f=Math.min(1,max/Math.max(art.width,art.height)),c=mk(art.width*f,art.height*f),x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(art,0,0,c.width,c.height);
+  const o=area(pixels(c),c.width,c.height,st.mode==='shade'?20:110);boxes.set(art,o);return o}
 const real=o=>{const[a,b]=fit();return o?[o.w*a,o.h*b]:[a,b]};
 function pill(x,t,X,Y,px,w,h){x.save();const F=()=>x.font=`600 ${14*px}px "IBM Plex Sans KR","Malgun Gothic",sans-serif`;F();px*=Math.min(1,(w-4*px)/(x.measureText(t).width+16*px));F();const a=x.measureText(t).width+16*px,b=24*px;X=clamp(X,a/2+2*px,Math.max(a/2,w-a/2-2*px));Y=clamp(Y,b/2+2*px,h-b/2-2*px);x.fillStyle='#161616';x.beginPath();x.roundRect?x.roundRect(X-a/2,Y-b/2,a,b,b/2):x.rect(X-a/2,Y-b/2,a,b);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(t,X,Y+px);x.restore()}
 /* The app's logo (the rose of its icon) and name, in the corner of body photos away from the design */
 try{localStorage.removeItem(KEY+'-shop')}catch{}
-const ROSE=['M54,25 C60,21 68,24 69,31 C76,32 79,40 75,46 C78,53 73,60 66,60 C62,66 54,66 50,62 C43,64 36,60 36,52 C30,47 32,38 39,36 C40,28 48,23 54,25 Z','M45,48 C42,39 50,32 57,34 C66,35 68,46 62,51 C56,56 48,53 49,46 C50,41 57,40 59,44','M55,66 C55,73 54,79 52,84 M54,76 C59,68 66,67 71,69 C69,76 62,79 54,76'];
+const ROSE=['M54,25 C60,21 68,24 69,31 C76,32 79,40 75,46 C78,53 73,60 66,60 C62,66 54,66 50,62 C43,64 36,60 36,52 C30,47 32,38 39,36 C40,28 48,23 54,25 Z','M45,48 C42,39 50,32 57,34 C66,35 68,46 62,51 C56,56 48,53 49,46 C50,41 57,40 59,44','M55,66 C55,73 54,79 52,84 M54,76 C59,68 66,67 71,69 C69,76 62,79 54,76'].map(p=>new Path2D(p));
 function appMark(x,w,h,px){
   const t='타투 도안 만들기',k=32*px,H=k+8*px;x.save();x.font=`400 ${15*px}px "Black Han Sans","Malgun Gothic",sans-serif`;const W=k+x.measureText(t).width+19*px;
   x.translate(pose.x>.55?10*px:w-W-10*px,pose.y>.6?10*px:h-H-10*px);x.fillStyle='#161616';x.beginPath();x.roundRect?x.roundRect(0,0,W,H,9*px):x.rect(0,0,W,H);x.fill();
   x.fillStyle='#fff';x.textAlign='left';x.textBaseline='middle';x.fillText(t,k+10*px,H/2+px);
   x.translate(5*px,4*px);x.scale(k/62,k/62);x.translate(-24,-20.5);x.lineCap=x.lineJoin='round';
-  ROSE.forEach((p,i)=>{x.strokeStyle=i<2?'#fff':'#ff5b4a';x.lineWidth=i<2?3:3.5;x.stroke(new Path2D(p))});x.restore()}
+  ROSE.forEach((p,i)=>{x.strokeStyle=i<2?'#fff':'#ff5b4a';x.lineWidth=i<2?3:3.5;x.stroke(p)});x.restore()}
 /* live camera: works on an ordinary https address; claude.ai pages are not allowed to open the camera */
 const EXT='https://muproduction.github.io/tattoo/';
 let cam=null,camNo=0,camWait=false,facing='environment',raf=0;const video=document.createElement('video');video.playsInline=true;video.muted=true;video.setAttribute('playsinline','');
 function frame(x,w,h){x.save();if(facing==='user'){x.translate(w,0);x.scale(-1,1)}x.drawImage(video,0,0,w,h);x.restore()}
 function stopCam(){camNo++;camWait=false;if(cam)for(const t of cam.getTracks())t.stop();cam=null;cancelAnimationFrame(raf);video.srcObject=null}
-function loop(){if(!cam)return;if(tab==='body'&&!cropping&&video.videoWidth)paint();raf=requestAnimationFrame(loop)}
+// Drawn once for every new camera picture; ten times a second at least, should the browser not say when one has come
+let camNew=true,camAt=0,camCall=0;const camSeen=()=>{camNew=true;camCall=video.requestVideoFrameCallback(camSeen)};
+function loop(t){if(!cam)return;if(tab==='body'&&!cropping&&video.videoWidth&&(camNew||t-camAt>100)){camNew=!video.requestVideoFrameCallback;camAt=t;paint()}raf=requestAnimationFrame(loop)}
 function liveSay(t,link){const p=$('liveinfo');p.hidden=!t;p.textContent=t;if(link){const a=document.createElement('a');a.href=link;a.textContent=link;a.style.color='#fff';a.target='_blank';a.rel='noopener';p.append(document.createElement('br'),a)}}
 async function startCam(){
   stopCam();const no=camNo;camWait=true;lastAr=null;liveSay('카메라를 켜는 중입니다.');
@@ -544,7 +612,7 @@ async function startCam(){
     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:1280}},audio:false});if(document.hidden)await wait(1200); // the permission window hides the page for a moment
     // Pressed again, turned around or left while it was starting: this one must not stay on unseen
     if(no!==camNo||document.hidden){for(const t of s.getTracks())t.stop();if(no===camNo){stopCam();liveSay('화면을 벗어나서 카메라를 껐습니다.');refresh()}return}
-    cam=s;video.srcObject=s;await video.play();if(no!==camNo)return;camWait=false;artCache=null;liveSay('한 손가락으로 옮기고, 두 손가락으로 크기와 각도를 바꾸세요. 촬영한 뒤에는 기울이고 휘어 맞출 수 있습니다.');loop();
+    cam=s;video.srcObject=s;await video.play();if(no!==camNo)return;camWait=false;camNew=true;if(video.requestVideoFrameCallback){video.cancelVideoFrameCallback(camCall);camSeen()}liveSay('한 손가락으로 옮기고, 두 손가락으로 크기와 각도를 바꾸세요. 촬영한 뒤에는 기울이고 휘어 맞출 수 있습니다.');loop();
   }catch(e){if(no!==camNo)return;stopCam();
     if(hosted)liveSay('이 Claude 페이지 안에서는 카메라를 켤 수 없습니다.'+(EXT?' 아래 주소를 휴대폰 브라우저에서 열면 실시간 카메라를 쓸 수 있습니다.':''),EXT||null);
     else liveSay(e&&e.name==='NotAllowedError'?window.TattooApp?'카메라 사용이 막혀 있습니다. 휴대폰 설정의 앱 목록에서 타투 도안을 골라 카메라를 허용해 주세요.':'카메라 사용이 막혀 있습니다. 브라우저 주소창의 자물쇠 표시에서 카메라를 허용한 뒤 다시 눌러 주세요.':'카메라를 켜지 못했습니다. 카메라가 있는 기기에서, https 주소로 열었는지 확인해 주세요.')}
@@ -595,7 +663,7 @@ function arGl(a){
   g.bindAttribLocation(p,0,'p');g.bindAttribLocation(p,1,'q');g.linkProgram(p);g.useProgram(p);a.c=g.getUniformLocation(p,'c');a.k=g.getUniformLocation(p,'k');
   g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.enableVertexAttribArray(0);g.enableVertexAttribArray(1);g.vertexAttribPointer(0,4,g.FLOAT,false,24,0);g.vertexAttribPointer(1,2,g.FLOAT,false,24,16);
   // Only the inked part of the design, on a square picture so it stays clean when shown small
-  const art=finished(),o=a.box=inkBox(art)||{x:0,y:0,w:1,h:1},t=mk(1024,1024),x=t.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(art,o.x*art.width,o.y*art.height,o.w*art.width,o.h*art.height,4,4,1016,1016);if(a.app)a.app.art(t);
+  const art=bodyArt(),o=a.box=inkBox(art)||{x:0,y:0,w:1,h:1},t=mk(1024,1024),x=t.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(art,o.x*art.width,o.y*art.height,o.w*art.width,o.h*art.height,4,4,1016,1016);if(a.app)a.app.art(t);
   g.bindTexture(g.TEXTURE_2D,g.createTexture());g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,t);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE)}
 // Corners arrive already projected: top left, top right, bottom left, bottom right
 function arQuad(a,v,kind,c){const g=a.gl,e=4/1024,m=kind?0:e,n=1-m,d=[];[[m,m],[n,m],[m,n],[n,n]].forEach((q,i)=>d.push(...v[i],...q));g.uniform4fv(a.c,c);g.uniform1f(a.k,kind);g.bufferData(g.ARRAY_BUFFER,new Float32Array(d),g.DYNAMIC_DRAW);g.drawArrays(g.TRIANGLE_STRIP,0,4)}
@@ -686,11 +754,15 @@ const SIZES=KEY+'-sizes';let sizes=[];try{sizes=JSON.parse(localStorage.getItem(
 const keepSizes=()=>{try{localStorage.setItem(SIZES,JSON.stringify(sizes));return true}catch{return false}};
 function sizesUi(){$('sizepage').hidden=!sizes.length;$('sizes').replaceChildren(...sizes.map(r=>{const d=document.createElement('div');d.className='size';d.innerHTML=cmsHtml('',r)+'<p class="when"></p><div class="row"><button>도안 맞추기</button><button>지우기</button></div>';
   d.querySelector('.when').textContent=new Date(r.t).toLocaleString('ko-KR',{dateStyle:'medium',timeStyle:'short'});const[u,x]=d.querySelectorAll('button');
-  u.onclick=()=>{const o=inkBox(finished());if(!o)return;fillArea(r,o,0);const[a,b]=real(o);note=`도안을 가로 ${a.toFixed(1)} × 세로 ${b.toFixed(1)}cm로 맞췄습니다.`;refresh()};
+  u.onclick=()=>{const o=inkBox(bodyArt());if(!o)return;fillArea(r,o,0);const[a,b]=real(o);note=`도안을 가로 ${a.toFixed(1)} × 세로 ${b.toFixed(1)}cm로 맞췄습니다.`;refresh()};
   sure(x,()=>{sizes=sizes.filter(q=>q!==r);keepSizes();sizesUi()});return d}))}
 $('arsave').onclick=()=>{const a=ar;if(!a||!a.area)return;if(a.kept!==a.area||!sizes.includes(a.rec)){a.rec={...a.area,t:Date.now()};a.kept=a.area;sizes=[a.rec,...sizes].slice(0,20)}
   a.said=keepSizes()?'크기를 저장했습니다. 사진 넣기의 잰 크기에서 볼 수 있습니다.':'이 기기에서는 크기를 저장할 수 없습니다.';sizesUi();arUi()};
 const what=()=>cropping?'crop':tab==='body'?(cam?'live':'body'):tab==='design'&&showOrig?'orig':'design';
+// Room for the picture, measured only when it may have changed
+let PW=0,PH=0;const room=()=>{const p=$('paper');PW=p.clientWidth;PH=p.clientHeight};
+// While the finger rests, the finished design and its edges are worked out, so that the next screens open without waiting for them
+let warm=0;const ready=()=>{clearTimeout(warm);warm=setTimeout(()=>{if(W&&ink&&!running&&tab!=='body')inkBox(bodyArt())},250)};
 function paint(){
   if(!W)return;const k=what(),x=view.getContext('2d');let w=W,h=H;
   const empty=k==='body'&&!body;view.hidden=empty;$('hint').hidden=!empty;
@@ -699,36 +771,37 @@ function paint(){
   if(k==='crop'){w=full.width;h=full.height}if(k==='body'){w=body.width;h=body.height}
   if(view.width!==w||view.height!==h){view.width=w;view.height=h}else x.clearRect(0,0,w,h);
   // Canvas is a replaced element: size it to fit the paper in both directions
-  const P=$('paper'),f=Math.max(.01,Math.min((P.clientWidth-28)/w,(P.clientHeight-28)/h)),px=1/f;
+  if(!PW)room();const f=Math.max(.01,Math.min((PW-28)/w,(PH-28)/h)),px=1/f;
   view.style.width=w*f+'px';view.style.height=h*f+'px';
   if(k==='orig')x.drawImage(src,0,0);
-  if(k==='body'){x.drawImage(body,0,0);if(!artCache)artCache=finished();placed(x,w,h,artCache);if(ppc)sizeMarks(x,w,h,px*.8,artCache,w/px>260);appMark(x,w,h,px*.8)}
-  if(k==='live'){frame(x,w,h);if(!artCache)artCache=finished();placed(x,w,h,artCache)}
+  if(k==='body'){const a=bodyArt();x.drawImage(body,0,0);placed(x,w,h,a);if(ppc)sizeMarks(x,w,h,px*.8,a,w/px>260);appMark(x,w,h,px*.8)}
+  if(k==='live'){frame(x,w,h);placed(x,w,h,bodyArt())}
   if(k==='crop'){x.drawImage(full,0,0);const c=cropping,X=c.x*w,Y=c.y*h,A=c.w*w,B=c.h*h;x.fillStyle='rgba(0,0,0,.62)';x.beginPath();x.rect(0,0,w,h);x.rect(X,Y,A,B);x.fill('evenodd');
     x.strokeStyle='#ff5b4a';x.lineWidth=2.5*px;x.strokeRect(X,Y,A,B);x.fillStyle='#ff5b4a';for(const a of[0,.5,1])for(const b of[0,.5,1])if(a!==.5||b!==.5){x.beginPath();x.arc(X+A*a,Y+B*b,(a===.5||b===.5?5:8)*px,0,7);x.fill()}}
   if(k==='design'){
     // Strokes and letters change at any moment, so they are drawn straight on the paper; the save page keeps one finished copy
-    const show=tab==='save'&&checking&&marks;x.globalAlpha=show?.4:1;if(tab==='save')x.drawImage(bodyArt(),0,0);else{artCache=null;compose(x)}x.globalAlpha=1;
+    const show=tab==='save'&&checking&&marks;x.globalAlpha=show?.4:1;if(tab==='save')x.drawImage(bodyArt(),0,0);else{compose(x);ready()}x.globalAlpha=1;
     if(show)x.drawImage(marks,0,0,W,H);
     if(tab==='save'){box=inkBox(bodyArt());info();if(box){const X=box.x*W,Y=box.y*H,A=box.w*W,B=box.h*H,[a,b]=real(box);x.save();x.strokeStyle='#ff5b4a';x.lineWidth=1.5*px;x.setLineDash([6*px,5*px]);x.strokeRect(X,Y,A,B);x.restore();pill(x,a.toFixed(1)+'cm',X+A/2,Y+B,px,W,H);pill(x,b.toFixed(1)+'cm',X+A,Y+B/2,px,W,H)}}
     if(tab==='draw'&&texts[sel]){const t=texts[sel],[a,b]=textBox(x,t);x.save();x.translate(t.x,t.y);x.rotate(t.r*Math.PI/180);x.setLineDash([8*px,6*px]);x.lineWidth=1.5*px;x.strokeStyle='#ff5b4a';x.strokeRect(-a/2-8*px,-b/2-4*px,a+16*px,b+8*px);x.restore()}
   }
 }
 const fit=()=>{let w=st.cm,h=w*H/W;if(h>90){h=90;w=h*W/H}return[w,h]};
-const press=(id,v)=>$(id).setAttribute('aria-pressed',!!v);
+const attr=(e,k,v)=>{v=String(v);if(e.getAttribute(k)!==v)e.setAttribute(k,v)},text=(e,v)=>{if(e.textContent!==v)e.textContent=v}; // only what changed is touched
+const press=(id,v)=>attr($(id),'aria-pressed',!!v);
 let typing=null;
-const set=(k,v,u='')=>{const e=$(k);e.value=v;e.style.setProperty('--p',(v-e.min)/(e.max-e.min)*100+'%');const o=$('o-'+k);if(o!==typing)o.value=v+u};
-const mark=(id,k,v,attr='aria-pressed')=>{for(const b of $(id).children)b.setAttribute(attr,b.dataset[k]===String(v))};
+const set=(k,v,u='')=>{const e=$(k),p=(v-e.min)/(e.max-e.min)*100+'%';if(e.value!==String(v))e.value=v;if(e.shown!==p){e.shown=p;e.style.setProperty('--p',p)}const o=$('o-'+k);if(o!==typing&&o.value!==v+u)o.value=v+u};
+const mark=(id,k,v,at='aria-pressed')=>{for(const b of $(id).children)attr(b,at,b.dataset[k]===String(v))};
 function info(){
   const[a,b]=fit(),[c,d]=real(box);
   const say={design:sample?'예시 그림입니다. 사진을 넣어 시작하세요.':'',draw:tool==='text'?'글자를 누르면 골라지고, 끌면 움직입니다.':'종이 위를 문질러 그리거나 지우세요.',body:'',save:!box?running?'도안을 만드는 중입니다.':'그려진 선이 없습니다. 다듬기에서 세부 묘사를 올리거나 다른 사진을 넣어 보세요.':`그림 크기 가로 ${c.toFixed(1)}cm, 세로 ${d.toFixed(1)}cm${box&&(box.w<.97||box.h<.97)?` (여백까지 ${a.toFixed(1)} × ${b.toFixed(1)}cm)`:''}`,jobs:''}[tab];
-  $('info').textContent=[note,say].filter(Boolean).join(' ');
-  if(W&&tab==='body'&&scaled()){const[w,h]=real(inkBox(bodyArt())),e=document.createElement('b');e.textContent=`가로 ${w.toFixed(1)}cm × 세로 ${h.toFixed(1)}cm`;$('info').append(e)}
+  const t=[note,say].filter(Boolean).join(' '),i=$('info');let m='';if(W&&tab==='body'&&scaled()){const[w,h]=real(inkBox(bodyArt()));m=`가로 ${w.toFixed(1)}cm × 세로 ${h.toFixed(1)}cm`}
+  if(i.textContent!==t+m||!m!==!i.children.length){i.textContent=t;if(m){const e=document.createElement('b');e.textContent=m;i.append(e)}}
 }
 function ui(){
   if(W&&scaled())pose.s=fit()[0]*ppc/body.width*100;
   {const on=scaled();$('l-bsize').hidden=on;$('l-bcm').hidden=!on;const c=$('arcard');c.hidden=!lastAr||!!cam;
-    if(W&&tab==='body'&&(on||lastAr)){const o=inkBox(bodyArt()),[w,h]=real(o);$('bcm').max=Math.round(60*(o?o.w:1)*10)/10;set('bcm',+w.toFixed(1),'cm');if(lastAr)c.innerHTML=cmsHtml('도안 크기',{w,h})+(lastAr.area?cmsHtml('잰 크기',lastAr.area):'')}}
+    if(W&&tab==='body'&&(on||lastAr)){const o=inkBox(bodyArt()),[w,h]=real(o);$('bcm').max=Math.round(60*(o?o.w:1)*10)/10;set('bcm',+w.toFixed(1),'cm');if(lastAr){const t=cmsHtml('도안 크기',{w,h})+(lastAr.area?cmsHtml('잰 크기',lastAr.area):'');if(c.shown!==t){c.shown=t;c.innerHTML=t}}}}
   mark('tabs','tab',tab,'aria-selected');mark('modes','mode',st.mode);mark('colors','color',st.color);mark('tools','tool',tool);
   for(const[k]of TABS)$('p-'+k).hidden=!!cropping||k!==tab;
   $('tabs').hidden=$('info').hidden=!!cropping;$('cropbar').hidden=!cropping;
@@ -746,29 +819,39 @@ function ui(){
   if(W){const[a,b]=fit(),p=plan(a,b),n=p.cols*p.rows;
     info();
     $('a4').disabled=n>1;
-    $('tileinfo').textContent=n>1?`이 크기는 A4 ${n}장입니다(가로 ${p.cols}장, 세로 ${p.rows}장${p.land?', 종이를 눕혀서':''}). 장마다 1cm씩 겹치고 맞춤 표시가 들어갑니다. 인쇄할 때 '실제 크기(100%)'를 고르세요.`:`이 크기는 A4 한 장에 들어갑니다${p.land?'(종이를 눕혀서)':''}. 인쇄할 때 '실제 크기(100%)'를 고르고, 종이의 5cm 눈금을 자로 확인하세요. 가로 길이를 키우면 여러 장으로 나뉩니다.`;
-    $('pdf').textContent=n>1?'전체를 PDF 한 파일로':'A4 한 장을 PDF로 저장';const pg=n>1?n:0;if($('pages').dataset.n!==String(pg)){$('pages').dataset.n=pg;$('pages').innerHTML=Array.from({length:pg},(_,i)=>`<button data-page="${i}">${i+1}번 장</button>`).join('')}
+    text($('tileinfo'),n>1?`이 크기는 A4 ${n}장입니다(가로 ${p.cols}장, 세로 ${p.rows}장${p.land?', 종이를 눕혀서':''}). 장마다 1cm씩 겹치고 맞춤 표시가 들어갑니다. 인쇄할 때 '실제 크기(100%)'를 고르세요.`:`이 크기는 A4 한 장에 들어갑니다${p.land?'(종이를 눕혀서)':''}. 인쇄할 때 '실제 크기(100%)'를 고르고, 종이의 5cm 눈금을 자로 확인하세요. 가로 길이를 키우면 여러 장으로 나뉩니다.`);
+    text($('pdf'),n>1?'전체를 PDF 한 파일로':'A4 한 장을 PDF로 저장');const pg=n>1?n:0;if($('pages').dataset.n!==String(pg)){$('pages').dataset.n=pg;$('pages').innerHTML=Array.from({length:pg},(_,i)=>`<button data-page="${i}">${i+1}번 장</button>`).join('')}
   }
-  try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}
+  const now=JSON.stringify(st);if(now!==stored)try{localStorage.setItem(KEY,stored=now)}catch{}
 }
-const refresh=()=>{ui();paint()};
+let stored='';
+const refresh=()=>{ui();room();paint()};
+// Sliders and fingers can send several moves for one picture on the screen: it is drawn once for all of them
+let due=0,dueUi=false;const later=u=>{dueUi=dueUi||u;if(due)return;const go=()=>{due=0;if(dueUi){dueUi=false;ui()}if(what()==='live')camNew=true;else paint()};if(document.hidden)go();else due=requestAnimationFrame(go)};
 
-/* conversion: the newest settings always win */
-let dirty=false,running=false;
+/* conversion: the newest settings always win. A small version comes first, then the full one, then the five samples */
+let running=false,askNo=0,picNo=0,sent=null;const tiny=mk(1,1);
 const opts=()=>({mode:st.mode,detail:st.detail,simple:st.simple,thick:st.thick,tone:st.tone,even:st.even,join:st.join,clean:st.clean,bg:st.bg,inv:st.inv});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function redo(){
-  dirty=true;ui();$('busy').hidden=false;if(running)return;running=true;
-  try{while(dirty){
-    dirty=false;await wait(60);if(dirty)continue;
-    const w=W,h=H,r=await work('convert',pixels(src),w,h,opts());if(dirty)continue;
-    ink=r;tint(design,ink,w,h);rebuild();marks=null;paint();if(checking)runCheck();
-    const f=Math.min(1,260/Math.max(w,h)),c=mk(w*f,h*f),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);const d=pixels(c);
-    for(const[k]of MODES){const a=await work('convert',d,c.width,c.height,{...opts(),mode:k,u:.5});if(dirty)break;tint($('th-'+k),a,c.width,c.height)}
-  }}catch{note='도안을 만들지 못했습니다. 다른 사진으로 해 보세요.';ui()}
-  running=false;$('busy').hidden=true;
+function redo(){
+  running=true;ui();$('busy').hidden=false;const m={no:++askNo,o:opts(),color:st.color,rgb:rgb()},give=[];
+  if(sent!==src){ // the photo itself goes over once
+    sent=src;picNo++;const at=max=>{const f=Math.min(1,max/Math.max(W,H)),c=mk(W*f,H*f),x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);return{d:pixels(c),w:c.width,h:c.height}};
+    m.pics={full:{d:pixels(src),w:W,h:H},th:at(260)};if(Math.max(W,H)>800)m.pics.small=at(600);for(const k in m.pics)give.push(m.pics[k].d.buffer)}
+  m.pic=picNo;send(m,give);
 }
-function recolor(){if(ink)tint(design,ink,W,H);rebuild();paint();for(const[k]of MODES){const q=$('th-'+k),x=q.getContext('2d');x.globalCompositeOperation='source-in';x.fillStyle=st.color;x.fillRect(0,0,q.width,q.height);x.globalCompositeOperation='source-over'}}
+const sized=(c,w,h)=>{if(c.width!==w||c.height!==h){c.width=w;c.height=h}else c.getContext('2d').clearRect(0,0,w,h);return c.getContext('2d')};
+function made(m){
+  if(m.check){const q=checks.get(m.check);checks.delete(m.check);if(q)m.r?q[0](m.r):q[1](new Error('check'));return}
+  if(m.pic!==picNo)return; // another photo or crop since
+  const over=()=>{running=false;$('busy').hidden=true};
+  if(m.bad){if(m.no!==askNo)return;if(worker)alone();else{over();note='도안을 만들지 못했습니다. 다른 사진으로 해 보세요.';ui()}return}
+  const c=m.kind==='th'?$('th-'+m.mode):m.kind==='full'?design:tiny;sized(c,m.w,m.h).putImageData(new ImageData(m.px,m.w,m.h),0,0);if(m.color!==st.color)dye(c);
+  if(m.kind==='th')return;
+  if(m.kind==='small'){const x=sized(design,W,H);x.imageSmoothingQuality='high';x.drawImage(tiny,0,0,W,H)}
+  const last=m.kind==='full'&&m.no===askNo;if(last)over();ink={box:m.box};rebuild();marks=null;paint();if(last&&checking)runCheck();
+}
+function recolor(){if(ink)dye(design);for(const[k]of MODES)dye($('th-'+k));rebuild();paint()}
 
 /* photo and crop */
 function shrink(im,w,h,max){const f=Math.min(1,max/Math.max(w,h)),c=mk(w*f,h*f),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);return c}
@@ -778,7 +861,7 @@ function cut(next){ // apply a crop, carrying strokes and letters along
   if(oW){const k=o.w/next.w*W/oW,X=a=>((a/oW*o.w+o.x)-next.x)/next.w*W,Y=b=>((b/oH*o.h+o.y)-next.y)/next.h*H,big=Math.max(oW,oH)/Math.max(W,H);
     for(const s of[...ops,...undone]){s.r*=k;s.p=s.p.map(([a,b])=>[X(a),Y(b)])}
     for(const t of texts){const a=st.mirror?W-X(oW-t.x):X(t.x);t.x=Math.min(W*.95,Math.max(W*.05,a));t.y=Math.min(H*.95,Math.max(H*.05,Y(t.y)));t.z=Math.min(40,Math.max(2,Math.round(t.z*k*big)))}}
-  ink=null;marks=null;artCache=null;layer.width=W;layer.height=H;
+  ink=null;marks=null;artCache=null;layerNo++;layer.width=W;layer.height=H;
 }
 function setImage(c,isSample){full=c;W=H=0;ops=[];undone=[];texts=[];sel=-1;curId=null;lastAr=null;$('jobname').value='';$('text').value='';cropping=null;sample=isSample;showOrig=false;note='';cut({x:0,y:0,w:1,h:1});redo();jobsUi()}
 const dataUrl=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=()=>no(f.error);f.readAsDataURL(b)});
@@ -788,8 +871,8 @@ async function phoneJpeg(f){
   try{const u=await dataUrl(f),j=A.toJpeg(u.slice(u.indexOf(',')+1));return j?new File([Uint8Array.from(atob(j),c=>c.charCodeAt(0))],'photo.jpg',{type:'image/jpeg'}):null}catch{return null}
 }
 function load(f,then,again){
-  if(!f)return;const url=URL.createObjectURL(f),im=new Image(),end=()=>URL.revokeObjectURL(url);
-  const bad=async()=>{end();const j=again?null:await phoneJpeg(f);if(j){load(j,then,true);return}
+  if(!f)return;const url=URL.createObjectURL(f),im=new Image(),end=()=>{URL.revokeObjectURL(url);if(!running)$('busy').hidden=true};$('busy').hidden=false; // said at once: opening a large photo takes a moment
+  const bad=async()=>{const j=again?null:await phoneJpeg(f);end();if(j){load(j,then,true);return}
     note=/hei[cf]$/i.test(f.name)||/hei[cf]/i.test(f.type)?'아이폰 사진 형식(HEIC)은 여기에서 열 수 없습니다. JPG로 바꾸거나 화면을 캡처해서 넣어 주세요.':'이 파일은 열 수 없습니다. JPG나 PNG 사진으로 넣어 주세요.';ui()};
   im.onload=()=>{if(!im.naturalWidth){bad();return}then(im);end()};
   im.onerror=bad;im.src=url;
@@ -887,7 +970,7 @@ async function runCheck(){
   const no=++checkNo;if(!W||!checking)return;const info=$('checkinfo');info.hidden=false;info.textContent='찾는 중입니다.';await wait(150);if(no!==checkNo)return;
   const[a]=fit(),p=W/a/10,k=Math.min(Math.max(1,3/(Math.min(st.minLine,st.minGap)*p)),Math.max(1,Math.sqrt(3.5e6/(W*H))),4),c=mk(W*k,H*k),x=c.getContext('2d');x.drawImage(finished(),0,0,c.width,c.height);
   const d=pixels(c),on=new Uint8Array(c.width*c.height);for(let i=0;i<on.length;i++)on[i]=d[i*4+3]>127?1:0;
-  const r=await work('check',on,c.width,c.height,st.minLine*p*k,st.minGap*p*k).catch(()=>null);if(no!==checkNo)return;if(!r){info.textContent='확인하는 중에 문제가 생겼습니다. 화면에 표시를 다시 눌러 주세요.';return}
+  const r=await inspect(on,c.width,c.height,st.minLine*p*k,st.minGap*p*k).catch(()=>null);if(no!==checkNo)return;if(!r){info.textContent='확인하는 중에 문제가 생겼습니다. 화면에 표시를 다시 눌러 주세요.';return}
   const im=x.createImageData(c.width,c.height);let A=0,B=0;
   for(let i=0;i<r.length;i++)if(r[i]){const t=r[i]===1;t?A++:B++;const o=i*4;im.data[o]=t?255:0;im.data[o+1]=t?60:130;im.data[o+2]=t?40:255;im.data[o+3]=255}
   x.clearRect(0,0,c.width,c.height);x.putImageData(im,0,0);marks=c;
@@ -943,7 +1026,7 @@ choose('colors','color',v=>{st.color=v;showOrig=false;ui();recolor()});
 choose('tools','tool',v=>{tool=v;if(v==='text'&&sel<0&&texts.length)pickText(0);refresh()});
 for(const[k]of[...SL,...SL2])$(k).oninput=e=>{st[k]=+e.target.value;showOrig=false;redo()};
 $('brush').oninput=e=>{st.brush=+e.target.value;ui()};
-for(const k of['cm','minLine','minGap'])$(k).oninput=e=>{st[k]=+e.target.value;marks=null;refresh();if(checking)runCheck()};
+for(const k of['cm','minLine','minGap'])$(k).oninput=e=>{st[k]=+e.target.value;marks=null;later(true);if(checking)runCheck()};
 $('bg').onclick=()=>{st.bg=!st.bg;showOrig=false;redo()};$('inv').onclick=()=>{st.inv=!st.inv;showOrig=false;redo()};
 $('mirror').onclick=()=>{st.mirror=!st.mirror;marks=null;refresh()};
 $('flip').onclick=()=>{flip=!flip;ui()};
@@ -959,8 +1042,8 @@ $('deltext').onclick=()=>{texts.splice(sel,1);pickText(-1);marks=null;refresh()}
 const edit=f=>v=>{const t=texts[sel];if(t){f(t,v);marks=null;refresh()}};
 choose('fonts','font',edit((t,v)=>{t.f=+v;loadFont(t)}));
 $('tsize').oninput=edit((t,e)=>{t.z=+e.target.value});$('trot').oninput=edit((t,e)=>{t.r=+e.target.value});
-for(const[id,k]of[['brot','r'],['bop','o'],['btx','tx'],['bty','ty'],['bbx','bx'],['bby','by']])$(id).oninput=e=>{pose[k]=+e.target.value;refresh()};
-$('bsize').oninput=e=>{pose.s=+e.target.value;refresh()};$('bcm').oninput=e=>{const o=inkBox(bodyArt());st.cm=clamp(+e.target.value/(o?o.w:1),2,60);marks=null;refresh()};
+for(const[id,k]of[['brot','r'],['bop','o'],['btx','tx'],['bty','ty'],['bbx','bx'],['bby','by']])$(id).oninput=e=>{pose[k]=+e.target.value;if(k.length>1)settle();later(true)};
+$('bsize').oninput=e=>{pose.s=+e.target.value;later(true)};$('bcm').oninput=e=>{const o=inkBox(bodyArt());st.cm=clamp(+e.target.value/(o?o.w:1),2,60);marks=null;later(true)};
 /* numbers beside the sliders can be typed: the slider takes the value, so both always agree */
 document.addEventListener('focusin',e=>{const o=e.target;if(o.classList.contains('num')){typing=o;o.value=$(o.id.slice(2)).value;o.select()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target===typing)typing.blur()});
@@ -975,7 +1058,7 @@ for(const b of $('grip').children)if(b.dataset.grip)b.onclick=()=>{grip=b.datase
 $('posereset').onclick=()=>{pose={...POSE};refresh()};
 // The Android app (1.7 and later) asks here first when back is pressed: true means something was open and is closed now
 window.appBack=()=>{if(cropping){$('cropno').click();return true}if(cam||camWait){stopCam();liveSay('');refresh();return true}return false};
-const bodySave=()=>save(()=>{const c=mk(body.width,body.height),x=c.getContext('2d');const a=bodyArt();x.drawImage(body,0,0);placed(x,c.width,c.height,a);const u=Math.max(c.width,c.height)/430;if(scaled())sizeMarks(x,c.width,c.height,u,a);appMark(x,c.width,c.height,u);return blobOf(c,'image/jpeg',.93)},`tattoo-${stamp()}.jpg`);
+const bodySave=()=>save(()=>{clearTimeout(stir);stir=0;const c=mk(body.width,body.height),x=c.getContext('2d');const a=bodyArt();x.drawImage(body,0,0);placed(x,c.width,c.height,a);const u=Math.max(c.width,c.height)/430;if(scaled())sizeMarks(x,c.width,c.height,u,a);appMark(x,c.width,c.height,u);return blobOf(c,'image/jpeg',.93)},`tattoo-${stamp()}.jpg`);
 $('bodysave').onclick=()=>bodySave();
 // A shot is kept at once, as it looked; changes made later need the save button
 async function keepShot(){await bodySave();if(!note.includes('못했습니다')){note=(window.TattooApp?'촬영해서 사진첩에 저장했습니다.':'촬영해서 저장했습니다.')+' 고친 뒤에는 다시 저장하세요.';ui()}}
@@ -997,33 +1080,33 @@ view.onpointerdown=e=>{
   if(cropping){const c=cropping,w=view.width,h=view.height,s=26*perPx(),n=(v,a,b)=>Math.abs(v-a)<s&&Math.abs(v-a)<=Math.abs(v-b)?-1:Math.abs(v-b)<s?1:0;
     if(p[0]>c.x*w-s&&p[0]<(c.x+c.w)*w+s&&p[1]>c.y*h-s&&p[1]<(c.y+c.h)*h+s)act={k:'crop',id:e.pointerId,p,c:{...c},h:n(p[0],c.x*w,(c.x+c.w)*w),v:n(p[1],c.y*h,(c.y+c.h)*h)};return}
   if(tool==='text'){const i=hit(...p);pickText(i);if(i>=0)act={k:'text',id:e.pointerId,p,x:texts[i].x,y:texts[i].y};refresh();return}
-  const s={t:tool,r:st.brush/2*perPx()*(tool==='erase'?2:.6),p:[st.mirror?[W-p[0],p[1]]:p]};ops.push(s);undone=[];act={k:'draw',id:e.pointerId,s,n:1};stroke(layer.getContext('2d'),s);marks=null;refresh();
+  const s={t:tool,r:st.brush/2*perPx()*(tool==='erase'?2:.6),p:[st.mirror?[W-p[0],p[1]]:p]};ops.push(s);undone=[];act={k:'draw',id:e.pointerId,s,n:1};stroke(layer.getContext('2d'),s);layerNo++;marks=null;refresh();
 };
 view.onpointermove=e=>{
   if(!ptr.has(e.pointerId)||!act)return;const p=at(e);ptr.set(e.pointerId,p);if(act.id!=null&&act.id!==e.pointerId)return;const w=view.width,h=view.height;
-  if(act.k==='draw'){const ev=e.getCoalescedEvents?e.getCoalescedEvents():[],s=act.s;for(const q of ev.length?ev:[e]){const[a,b]=at(q);s.p.push(st.mirror?[W-a,b]:[a,b])}stroke(layer.getContext('2d'),s,act.n);act.n=s.p.length;paint();return}
-  if(act.k==='pinch'){if(ptr.size>1){const n=pinch(),o=act.s,q=act.pose;setSize(q.s*n.d/o.d);pose.r=turn(q.r+n.a-o.a);pose.x=clamp(q.x+(n.m[0]-o.m[0])/w,0,1);pose.y=clamp(q.y+(n.m[1]-o.m[1])/h,0,1);refresh()}return}
+  if(act.k==='draw'){const ev=e.getCoalescedEvents?e.getCoalescedEvents():[],s=act.s;for(const q of ev.length?ev:[e]){const[a,b]=at(q);s.p.push(st.mirror?[W-a,b]:[a,b])}stroke(layer.getContext('2d'),s,act.n);act.n=s.p.length;layerNo++;later();return}
+  if(act.k==='pinch'){if(ptr.size>1){const n=pinch(),o=act.s,q=act.pose;setSize(q.s*n.d/o.d);pose.r=turn(q.r+n.a-o.a);pose.x=clamp(q.x+(n.m[0]-o.m[0])/w,0,1);pose.y=clamp(q.y+(n.m[1]-o.m[1])/h,0,1);later(true)}return}
   const dx=p[0]-act.p[0],dy=p[1]-act.p[1];
-  if(act.k==='text'&&texts[sel]){const t=texts[sel];t.x=clamp(act.x+dx,0,W);t.y=clamp(act.y+dy,0,H);marks=null;paint()}
+  if(act.k==='text'&&texts[sel]){const t=texts[sel];t.x=clamp(act.x+dx,0,W);t.y=clamp(act.y+dy,0,H);marks=null;later()}
   if(act.k==='pose'&&grip!=='move'){ // drag turns or curls the design, measured along its own sides
     const q=act.pose,a=-q.r*Math.PI/180,m=Math.min(w,h),X=(dx*Math.cos(a)-dy*Math.sin(a))/m,Y=(dx*Math.sin(a)+dy*Math.cos(a))/m;
-    if(grip==='tilt'){pose.tx=clamp(q.tx+X*130,-75,75);pose.ty=clamp(q.ty+Y*130,-75,75)}else{pose.bx=clamp(q.bx+X*200,-100,100);pose.by=clamp(q.by+Y*200,-100,100)}refresh()}
-  else if(act.k==='pose'){pose.x=clamp(act.pose.x+dx/w,0,1);pose.y=clamp(act.pose.y+dy/h,0,1);paint()}
+    if(grip==='tilt'){pose.tx=clamp(q.tx+X*130,-75,75);pose.ty=clamp(q.ty+Y*130,-75,75)}else{pose.bx=clamp(q.bx+X*200,-100,100);pose.by=clamp(q.by+Y*200,-100,100)}settle();later(true)}
+  else if(act.k==='pose'){pose.x=clamp(act.pose.x+dx/w,0,1);pose.y=clamp(act.pose.y+dy/h,0,1);later()}
   if(act.k==='crop'&&cropping){const c=act.c,n=cropping,m=.05,X=dx/w,Y=dy/h;
     if(!act.h&&!act.v){n.x=clamp(c.x+X,0,1-c.w);n.y=clamp(c.y+Y,0,1-c.h)}
     if(act.h<0){n.x=clamp(c.x+X,0,c.x+c.w-m);n.w=c.x+c.w-n.x}if(act.h>0)n.w=clamp(c.w+X,m,1-c.x);
-    if(act.v<0){n.y=clamp(c.y+Y,0,c.y+c.h-m);n.h=c.y+c.h-n.y}if(act.v>0)n.h=clamp(c.h+Y,m,1-c.y);paint()}
+    if(act.v<0){n.y=clamp(c.y+Y,0,c.y+c.h-m);n.h=c.y+c.h-n.y}if(act.v>0)n.h=clamp(c.h+Y,m,1-c.y);later()}
 };
 view.onpointerup=view.onpointercancel=e=>{ptr.delete(e.pointerId);if(act&&act.k==='pinch'&&ptr.size===1)act={k:'pose',p:[...ptr.values()][0],pose:{...pose}};else if(!ptr.size)act=null};
-view.addEventListener('wheel',e=>{if(tab!=='body'||cropping||(!body&&!cam))return;e.preventDefault();setSize(pose.s*Math.exp(-e.deltaY*.0012));refresh()},{passive:false});
+view.addEventListener('wheel',e=>{if(tab!=='body'||cropping||(!body&&!cam))return;e.preventDefault();setSize(pose.s*Math.exp(-e.deltaY*.0012));later(true)},{passive:false});
 const P=$('paper'),take=f=>tab==='body'?loadBody(f):loadPhoto(f);
 P.ondragover=e=>{e.preventDefault();P.classList.add('drop')};P.ondragleave=()=>P.classList.remove('drop');
 P.ondrop=e=>{e.preventDefault();P.classList.remove('drop');take(e.dataTransfer.files[0])};
 addEventListener('paste',e=>{const f=[...e.clipboardData.files][0];if(f)take(f)});
-const ro=new ResizeObserver(()=>paint());ro.observe(P);
+const ro=new ResizeObserver(()=>{const w=PW,h=PH;room();if(w!==PW||h!==PH)paint()});ro.observe(P);
 rose();sizesUi();
 // Letter shapes come after the page, so a slow network never leaves a blank screen; letters already drawn are redone then
-{const l=$('webfonts'),go=()=>{l.media='all';for(const t of texts)loadFont(t);if(document.fonts)Promise.all(['400 15px "Black Han Sans"','600 14px "IBM Plex Sans KR"'].map(f=>document.fonts.load(f,'타투 도안 만들기 가로 세로 0123456789.cm'))).then(()=>{artCache=null;paint()},()=>{})};if(l.sheet)go();else l.onload=go}
+{const l=$('webfonts'),go=()=>{l.media='all';for(const t of texts)loadFont(t);if(document.fonts)Promise.all(['400 15px "Black Han Sans"','600 14px "IBM Plex Sans KR"'].map(f=>document.fonts.load(f,'타투 도안 만들기 가로 세로 0123456789.cm'))).then(()=>{fontNo++;paint()},()=>{})};if(l.sheet)go();else l.onload=go}
 // Letters typed before a page update come back; photos are never kept without the switch above
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({texts,text:$('text').value}));
@@ -1043,10 +1126,11 @@ function update(){
   const p=open();if(!p||!mq.matches){pg.hidden=true;return}
   const l=pages(p),i=Math.min(at(p),l.length-1),key=p.id+l.map(s=>s.dataset.label);pg.hidden=l.length<2;
   if(key!==shown){shown=key;pg.replaceChildren(...l.map((s,k)=>{const b=document.createElement('button');b.textContent=s.dataset.label;b.onclick=()=>go(k);return b}))}
-  [...pg.children].forEach((b,k)=>k===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
+  [...pg.children].forEach((b,k)=>{if(k===i!==b.hasAttribute('aria-current'))k===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')});
 }
 const go=k=>{const p=open();if(p)p.scrollTo({left:k*p.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
-for(const p of panels){p.addEventListener('scroll',update,{passive:true});new MutationObserver(update).observe(p,{attributes:true,attributeFilter:['hidden'],subtree:true})}
+let due=0;const soon=()=>{if(document.hidden)update();else if(!due)due=requestAnimationFrame(()=>{due=0;update()})};
+for(const p of panels){p.addEventListener('scroll',soon,{passive:true});new MutationObserver(soon).observe(p,{attributes:true,attributeFilter:['hidden'],subtree:true})}
 // A page that grows or hides (saved jobs, text options) keeps the names right
 addEventListener('resize',update);mq.addEventListener?mq.addEventListener('change',update):mq.addListener(update);
 update();
