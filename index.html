@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>타투 도안 만들기</title>
 <meta name="claude:search" content="사진을 넣으면 타투 도안으로 바꿔 주는 도구. 라인, 블랙워크, 도트, 빗금, 음영을 미리보기로 비교해 고르고, 펜과 지우개와 글자로 다듬고, 몸 사진이나 실시간 카메라 화면에 얹어 본 뒤 실제 크기 PNG나 여러 장짜리 A4로 저장한다. 위는 흰 종이, 아래는 먹색 도구판에 주홍 버튼이 있는 모양. Photo to tattoo stencil maker, tattoo flash generator, tattoo try-on.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Cinzel&family=East+Sea+Dokdo&family=Great+Vibes&family=IBM+Plex+Sans+KR:wght@400;600&family=Nanum+Pen+Script&family=Song+Myung&family=UnifrakturCook:wght@700&display=swap">
+<link id="webfonts" rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Cinzel&family=East+Sea+Dokdo&family=Great+Vibes&family=IBM+Plex+Sans+KR:wght@400;600&family=Nanum+Pen+Script&family=Song+Myung&family=UnifrakturCook:wght@700&display=swap">
 <style>
 /* White drawing table on top, ink-black tool tray below it. Vermilion marks the one main action and the picked style */
 :root{color-scheme:dark;--bg:#161616;--tile:#2a2a2a;--on:#474747;--line:#3a3a3a;--ink:#fff;--soft:#b9b9b9;--red:#ff5b4a;--paper:#fff;--ph:42vh;--f:"IBM Plex Sans KR","Malgun Gothic",sans-serif}
@@ -89,7 +89,7 @@ summary{cursor:pointer;min-height:46px;padding:11px 0;font-weight:600;margin-rig
 .notes li{padding:3px 0 3px 16px;position:relative}
 .notes li::before{content:"";position:absolute;left:2px;top:11px;width:5px;height:5px;border-radius:50%;background:var(--soft)}
 /* Once saving is on, the two notes that matter before switching it on step aside */
-#keep[aria-pressed=true]~.notes li:is(:first-child,:last-child){display:none}
+#keep[aria-pressed=true]~.notes .pre{display:none}
 #jobempty{text-align:center;padding:36px 0}
 .job p{font-size:13px;margin:0 0 8px}.job button{min-height:44px;padding:8px;font-size:14px}
 .job{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;padding:12px;border-radius:14px;background:var(--tile)}
@@ -214,7 +214,7 @@ html.arapp{color-scheme:light;background:none}.arapp body{background:none}.arapp
 <button id="keep" aria-pressed="false"><span>이 기기에 저장하기</span><i class="sw"></i></button>
 <div id="jobnew" hidden><input id="jobname" type="text" maxlength="40" autocomplete="off" placeholder="작업 이름" aria-label="작업 이름">
 <div class="row"><button id="jobsave" class="main">지금 작업 저장</button><button id="jobcopy" hidden>새로 저장</button></div></div>
-<ul class="notes"><li>고객 사진과 몸 사진도 함께 저장됩니다.</li><li id="keepwhere">이 기기의 브라우저에만 남고 다른 기기에는 안 보입니다.</li><li id="keeplost">브라우저 기록을 지우면 사라질 수 있습니다.</li><li>같이 쓰는 기기에서는 꺼 두세요.</li><li><a href="https://muproduction.github.io/tattoo/privacy.html" target="_blank" rel="noopener" style="color:inherit">개인정보처리방침</a></li></ul></section>
+<ul class="notes"><li class="pre">고객 사진과 몸 사진도 함께 저장됩니다.</li><li id="keepwhere">이 기기의 브라우저에만 남고 다른 기기에는 안 보입니다.</li><li id="keeplost">기록을 지우거나 오래 안 쓰면 사라질 수 있습니다.</li><li class="pre">같이 쓰는 기기에서는 꺼 두세요.</li><li><a href="https://muproduction.github.io/tattoo/privacy.html" target="_blank" rel="noopener" style="color:inherit">개인정보처리방침</a></li></ul></section>
 <section data-label="이어 하기" id="joblist"><h2>이어 하기</h2><p id="jobempty">저장한 작업이 없습니다. 작업 저장에서 먼저 저장해 주세요.</p><div id="jobs"></div><div class="row"><button id="joball">모두 지우기</button></div></section>
 </div>
 </div>
@@ -433,6 +433,7 @@ const IC={ruler:'<path d="M2 8h20v8H2zM6 8v3M10 8v4M14 8v3M18 8v4"/>',close:'<pa
   redo:'<path d="M21 7v6h-6M3 17a9 9 0 0 1 15-6.7L21 13"/>'};
 const ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 $('tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-controls="p-${k}">${ic(k)}<span>${n}</span></button>`).join('');
+for(const[k]of TABS)$('p-'+k).setAttribute('role','tabpanel');
 for(const[id,k]of[['crop','crop'],['orig','orig'],['mirror','mirror'],['bg','bg'],['inv','inv'],['undo','undo'],['redoop','redo'],['reset','reset'],['camshot','body'],['bodysave','save'],['camflip','camflip'],['posereset','reset'],['save','save'],['a4','photo'],['arend','close'],['armeasure','ruler'],['arfill','crop'],['arsave','save'],['arturn','camflip'],['arplace','move'],['arshot','body'],['arplain','camflip'],['arskip','redo'],['arcancel','close']])$(id).insertAdjacentHTML('afterbegin',ic(k));
 for(const b of document.querySelectorAll('#grip [data-grip]'))b.insertAdjacentHTML('afterbegin',ic(b.dataset.grip));
 for(const id of['file','bodyfile'])$(id).parentElement.insertAdjacentHTML('afterbegin',ic('photo'));
@@ -451,10 +452,11 @@ let worker=null,jobNo=0;const waits=new Map();
 const local=(kind,a)=>kind==='convert'?convert(...a):check(...a);
 try{
   worker=new Worker(URL.createObjectURL(new Blob([$('core').textContent+';onmessage=e=>{const[i,k,a]=e.data;try{const r=k==="convert"?convert(...a):check(...a);postMessage([i,r],[r.buffer])}catch(x){postMessage([i,null])}}'],{type:'text/javascript'})));
-  worker.onmessage=e=>{const w=waits.get(e.data[0]);waits.delete(e.data[0]);if(w)w.done(e.data[1]||local(w.kind,w.a))};
-  worker.onerror=()=>{worker=null;for(const w of waits.values())w.done(local(w.kind,w.a));waits.clear()};
+  const own=w=>{try{w.done(local(w.kind,w.a))}catch(x){w.fail(x)}}; // the page tries once more itself; when that fails too, whoever asked is told
+  worker.onmessage=e=>{const w=waits.get(e.data[0]);waits.delete(e.data[0]);if(w){if(e.data[1])w.done(e.data[1]);else own(w)}};
+  worker.onerror=()=>{worker=null;for(const w of waits.values())own(w);waits.clear()};
 }catch{worker=null}
-const work=(kind,...a)=>worker?new Promise(done=>{waits.set(++jobNo,{done,kind,a});worker.postMessage([jobNo,kind,a])}):Promise.resolve(local(kind,a));
+const work=async(kind,...a)=>worker?new Promise((done,fail)=>{waits.set(++jobNo,{done,fail,kind,a});worker.postMessage([jobNo,kind,a])}):local(kind,a);
 
 const rgb=()=>[1,3,5].map(i=>parseInt(st.color.slice(i,i+2),16));
 function tint(c,a,w,h){c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),C=rgb();for(let i=0;i<a.length;i++){im.data[i*4]=C[0];im.data[i*4+1]=C[1];im.data[i*4+2]=C[2];im.data[i*4+3]=a[i]*255}x.putImageData(im,0,0)}
@@ -470,12 +472,13 @@ function textBox(x,t){const z=zOf(t);x.save();x.font=fontOf(t,z);const w=Math.ma
 function drawText(x,t){const z=zOf(t);x.save();x.translate(t.x,t.y);x.rotate(t.r*Math.PI/180);x.font=fontOf(t,z);x.fillStyle=st.color;x.textAlign='center';x.textBaseline='middle';
   lines(t).forEach((l,i,a)=>x.fillText(l,0,(i-(a.length-1)/2)*z*1.15));x.restore()}
 function loadFont(t){if(document.fonts)document.fonts.load(fontOf(t,40),t.t||'가').then(()=>{artCache=null;paint()},()=>{})}
-function finished(){const c=mk(W,H),x=c.getContext('2d');x.save();if(st.mirror){x.translate(W,0);x.scale(-1,1)}x.drawImage(layer,0,0);x.restore();for(const t of texts)drawText(x,t);return c}
+function compose(x){x.save();if(st.mirror){x.translate(W,0);x.scale(-1,1)}x.drawImage(layer,0,0);x.restore();for(const t of texts)drawText(x,t)}
+function finished(){const c=mk(W,H);compose(c.getContext('2d'));return c}
 // Tilt and bend: the design is laid on a small net, the net is curled and turned in space, then each cell is drawn where it lands
 let shape={};
 function shaped(art){
   const{tx,ty,bx,by}=pose,w=art.width,h=art.height;if(!tx&&!ty&&!bx&&!by)return{c:art,x:w/2,y:h/2};
-  const key=[tx,ty,bx,by].join();if(shape.art===art&&shape.key===key)return shape;
+  const key=[tx,ty,bx,by].join();if(shape.art===art&&shape.key===key)return shape;if(shape.c)shape.c.width=shape.c.height=0; // hand its memory back at once
   const N=20,M=Math.max(w,h),D=Math.PI/180,cx=Math.cos(tx*D),sx=Math.sin(tx*D),cy=Math.cos(ty*D),sy=Math.sin(ty*D),P=[];
   const curl=(u,len,b)=>{const a=b/100*165*D;if(Math.abs(a)<.01)return[u,0];const R=len/a;return[R*Math.sin(u/R),-R*(1-Math.cos(u/R))]};
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
@@ -501,7 +504,7 @@ let ppc=null,lastAr=null;const scaled=()=>!!(ppc&&body&&!cam),bodyArt=()=>artCac
 function setSize(v){if(scaled()){st.cm=clamp(v/100*body.width/ppc,2,60);marks=null}else pose.s=clamp(v,3,150)}
 // Width and height written beside the design, on the screen and in the saved photo
 function sizeMarks(x,w,h,px,art,names=true){
-  const g=shaped(art),o=inkBox(g.c),size=inkBox(art);if(!o||!size)return;
+  const g=shaped(art),size=inkBox(art),o=inkBox(g.c,480);if(!o||!size)return;
   const f=pose.s/100*w/art.width,q=pose.r*Math.PI/180,c=Math.cos(q),s=Math.sin(q),W1=g.c.width,H1=g.c.height,l=(o.x*W1-g.x)*f,t=(o.y*H1-g.y)*f,r=l+o.w*W1*f,b=t+o.h*H1*f,e=10*px,k=6*px,[A,B]=real(size);
   const at=(a,d)=>[pose.x*w+a*c-d*s,pose.y*h+a*s+d*c],bar=(...p)=>{for(const[v,n]of[['#fff',5],['#ff5b4a',2.5]]){x.strokeStyle=v;x.lineWidth=n*px;x.beginPath();p.forEach((z,i)=>i%2?x.lineTo(...at(...z)):x.moveTo(...at(...z)));x.stroke()}};
   // Each writing goes to the side with more room, far enough out to clear its bar whichever way the design is turned
@@ -511,10 +514,10 @@ function sizeMarks(x,w,h,px,art,names=true){
   pill(x,`${names?'가로 ':''}${A.toFixed(1)}cm`,m.X,m.Y,px,w,h);pill(x,`${names?'세로 ':''}${B.toFixed(1)}cm`,n.X,n.Y,px,w,h)}
 // Real size: the part that actually has ink (fractions of the picture)
 const boxes=new WeakMap();
-function inkBox(art){
+function inkBox(art,max=1200){
   if(boxes.has(art))return boxes.get(art);
-  const f=Math.min(1,480/Math.max(art.width,art.height)),c=mk(art.width*f,art.height*f),x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(art,0,0,c.width,c.height);
-  const d=pixels(c),w=c.width,h=c.height;let a=w,b=h,e=-1,g=-1;for(let i=3,n=0;i<d.length;i+=4,n++)if(d[i]>20){const X=n%w,Y=n/w|0;if(X<a)a=X;if(X>e)e=X;if(Y<b)b=Y;if(Y>g)g=Y}
+  const f=Math.min(1,max/Math.max(art.width,art.height)),least=st.mode==='shade'?20:110,c=mk(art.width*f,art.height*f),x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(art,0,0,c.width,c.height);
+  const d=pixels(c),w=c.width,h=c.height;let a=w,b=h,e=-1,g=-1;for(let i=3,n=0;i<d.length;i+=4,n++)if(d[i]>least){const X=n%w,Y=n/w|0;if(X<a)a=X;if(X>e)e=X;if(Y<b)b=Y;if(Y>g)g=Y}
   const o=e<0?null:{x:a/w,y:b/h,w:(e-a+1)/w,h:(g-b+1)/h};boxes.set(art,o);return o}
 const real=o=>{const[a,b]=fit();return o?[o.w*a,o.h*b]:[a,b]};
 function pill(x,t,X,Y,px,w,h){x.save();const F=()=>x.font=`600 ${14*px}px "IBM Plex Sans KR","Malgun Gothic",sans-serif`;F();px*=Math.min(1,(w-4*px)/(x.measureText(t).width+16*px));F();const a=x.measureText(t).width+16*px,b=24*px;X=clamp(X,a/2+2*px,Math.max(a/2,w-a/2-2*px));Y=clamp(Y,b/2+2*px,h-b/2-2*px);x.fillStyle='#161616';x.beginPath();x.roundRect?x.roundRect(X-a/2,Y-b/2,a,b,b/2):x.rect(X-a/2,Y-b/2,a,b);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(t,X,Y+px);x.restore()}
@@ -529,18 +532,20 @@ function appMark(x,w,h,px){
   ROSE.forEach((p,i)=>{x.strokeStyle=i<2?'#fff':'#ff5b4a';x.lineWidth=i<2?3:3.5;x.stroke(new Path2D(p))});x.restore()}
 /* live camera: works on an ordinary https address; claude.ai pages are not allowed to open the camera */
 const EXT='https://muproduction.github.io/tattoo/';
-let cam=null,facing='environment',raf=0;const video=document.createElement('video');video.playsInline=true;video.muted=true;video.setAttribute('playsinline','');
+let cam=null,camNo=0,camWait=false,facing='environment',raf=0;const video=document.createElement('video');video.playsInline=true;video.muted=true;video.setAttribute('playsinline','');
 function frame(x,w,h){x.save();if(facing==='user'){x.translate(w,0);x.scale(-1,1)}x.drawImage(video,0,0,w,h);x.restore()}
-function stopCam(){if(cam)for(const t of cam.getTracks())t.stop();cam=null;cancelAnimationFrame(raf);video.srcObject=null}
+function stopCam(){camNo++;camWait=false;if(cam)for(const t of cam.getTracks())t.stop();cam=null;cancelAnimationFrame(raf);video.srcObject=null}
 function loop(){if(!cam)return;if(tab==='body'&&!cropping&&video.videoWidth)paint();raf=requestAnimationFrame(loop)}
 function liveSay(t,link){const p=$('liveinfo');p.hidden=!t;p.textContent=t;if(link){const a=document.createElement('a');a.href=link;a.textContent=link;a.style.color='#fff';a.target='_blank';a.rel='noopener';p.append(document.createElement('br'),a)}}
 async function startCam(){
-  stopCam();lastAr=null;liveSay('카메라를 켜는 중입니다.');
+  stopCam();const no=camNo;camWait=true;lastAr=null;liveSay('카메라를 켜는 중입니다.');
   try{
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('none');
-    cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:1280}},audio:false});
-    video.srcObject=cam;await video.play();artCache=null;liveSay('한 손가락으로 옮기고, 두 손가락으로 크기와 각도를 바꾸세요. 촬영한 뒤에는 기울이고 휘어 맞출 수 있습니다.');loop();
-  }catch(e){stopCam();
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:1280}},audio:false});if(document.hidden)await wait(1200); // the permission window hides the page for a moment
+    // Pressed again, turned around or left while it was starting: this one must not stay on unseen
+    if(no!==camNo||document.hidden){for(const t of s.getTracks())t.stop();if(no===camNo){stopCam();liveSay('화면을 벗어나서 카메라를 껐습니다.');refresh()}return}
+    cam=s;video.srcObject=s;await video.play();if(no!==camNo)return;camWait=false;artCache=null;liveSay('한 손가락으로 옮기고, 두 손가락으로 크기와 각도를 바꾸세요. 촬영한 뒤에는 기울이고 휘어 맞출 수 있습니다.');loop();
+  }catch(e){if(no!==camNo)return;stopCam();
     if(hosted)liveSay('이 Claude 페이지 안에서는 카메라를 켤 수 없습니다.'+(EXT?' 아래 주소를 휴대폰 브라우저에서 열면 실시간 카메라를 쓸 수 있습니다.':''),EXT||null);
     else liveSay(e&&e.name==='NotAllowedError'?window.TattooApp?'카메라 사용이 막혀 있습니다. 휴대폰 설정의 앱 목록에서 타투 도안을 골라 카메라를 허용해 주세요.':'카메라 사용이 막혀 있습니다. 브라우저 주소창의 자물쇠 표시에서 카메라를 허용한 뒤 다시 눌러 주세요.':'카메라를 켜지 못했습니다. 카메라가 있는 기기에서, https 주소로 열었는지 확인해 주세요.')}
   refresh();
@@ -564,7 +569,7 @@ function appXr(){
     art:t=>A.arArt(t.toDataURL('image/png').split(',')[1]),last:'',place(v){if(v!==this.last){this.last=v;A.arPlace(v)}}}}
 // One camera button: AR where the phone can do it, the ordinary camera everywhere else
 async function openCam(){
-  if(ar||arBusy)return;arBusy=true;let r='none';try{r=await openAr()}finally{arBusy=false}
+  if(ar||arBusy)return;stopCam();arBusy=true;let r='none';try{r=await openAr()}finally{arBusy=false}
   if(r==='ok')return;
   if(r==='NotAllowedError'){liveSay(inApp?'카메라 사용이 막혀 있습니다. 휴대폰 설정의 앱 목록에서 타투 도안을 골라 카메라를 허용해 주세요.':'카메라나 AR 사용이 막혀 있습니다. 주소창 왼쪽의 표시를 눌러 권한을 허용한 뒤 다시 눌러 주세요.');refresh();return}
   await startCam();if(cam)liveSay((r==='fail'?"AR을 켜지 못해 일반 카메라를 켰습니다. 플레이스토어에서 'AR용 Google Play 서비스'를 설치하거나 업데이트하면 크기도 잴 수 있습니다.":'이 기기나 브라우저는 AR을 지원하지 않아 크기를 잴 수 없습니다.')+' 한 손가락으로 옮기고, 두 손가락으로 크기와 각도를 바꾸세요.')}
@@ -702,9 +707,10 @@ function paint(){
   if(k==='crop'){x.drawImage(full,0,0);const c=cropping,X=c.x*w,Y=c.y*h,A=c.w*w,B=c.h*h;x.fillStyle='rgba(0,0,0,.62)';x.beginPath();x.rect(0,0,w,h);x.rect(X,Y,A,B);x.fill('evenodd');
     x.strokeStyle='#ff5b4a';x.lineWidth=2.5*px;x.strokeRect(X,Y,A,B);x.fillStyle='#ff5b4a';for(const a of[0,.5,1])for(const b of[0,.5,1])if(a!==.5||b!==.5){x.beginPath();x.arc(X+A*a,Y+B*b,(a===.5||b===.5?5:8)*px,0,7);x.fill()}}
   if(k==='design'){
-    artCache=null;const c=finished(),show=tab==='save'&&checking&&marks;x.globalAlpha=show?.4:1;x.drawImage(c,0,0);x.globalAlpha=1;
+    // Strokes and letters change at any moment, so they are drawn straight on the paper; the save page keeps one finished copy
+    const show=tab==='save'&&checking&&marks;x.globalAlpha=show?.4:1;if(tab==='save')x.drawImage(bodyArt(),0,0);else{artCache=null;compose(x)}x.globalAlpha=1;
     if(show)x.drawImage(marks,0,0,W,H);
-    if(tab==='save'){box=inkBox(c);info();if(box){const X=box.x*W,Y=box.y*H,A=box.w*W,B=box.h*H,[a,b]=real(box);x.save();x.strokeStyle='#ff5b4a';x.lineWidth=1.5*px;x.setLineDash([6*px,5*px]);x.strokeRect(X,Y,A,B);x.restore();pill(x,a.toFixed(1)+'cm',X+A/2,Y+B,px,W,H);pill(x,b.toFixed(1)+'cm',X+A,Y+B/2,px,W,H)}}
+    if(tab==='save'){box=inkBox(bodyArt());info();if(box){const X=box.x*W,Y=box.y*H,A=box.w*W,B=box.h*H,[a,b]=real(box);x.save();x.strokeStyle='#ff5b4a';x.lineWidth=1.5*px;x.setLineDash([6*px,5*px]);x.strokeRect(X,Y,A,B);x.restore();pill(x,a.toFixed(1)+'cm',X+A/2,Y+B,px,W,H);pill(x,b.toFixed(1)+'cm',X+A,Y+B/2,px,W,H)}}
     if(tab==='draw'&&texts[sel]){const t=texts[sel],[a,b]=textBox(x,t);x.save();x.translate(t.x,t.y);x.rotate(t.r*Math.PI/180);x.setLineDash([8*px,6*px]);x.lineWidth=1.5*px;x.strokeStyle='#ff5b4a';x.strokeRect(-a/2-8*px,-b/2-4*px,a+16*px,b+8*px);x.restore()}
   }
 }
@@ -715,7 +721,7 @@ const set=(k,v,u='')=>{const e=$(k);e.value=v;e.style.setProperty('--p',(v-e.min
 const mark=(id,k,v,attr='aria-pressed')=>{for(const b of $(id).children)b.setAttribute(attr,b.dataset[k]===String(v))};
 function info(){
   const[a,b]=fit(),[c,d]=real(box);
-  const say={design:sample?'예시 그림입니다. 사진을 넣어 시작하세요.':'',draw:tool==='text'?'글자를 누르면 골라지고, 끌면 움직입니다.':'종이 위를 문질러 그리거나 지우세요.',body:'',save:`그림 크기 가로 ${c.toFixed(1)}cm, 세로 ${d.toFixed(1)}cm${box&&(box.w<.97||box.h<.97)?` (여백까지 ${a.toFixed(1)} × ${b.toFixed(1)}cm)`:''}`,jobs:''}[tab];
+  const say={design:sample?'예시 그림입니다. 사진을 넣어 시작하세요.':'',draw:tool==='text'?'글자를 누르면 골라지고, 끌면 움직입니다.':'종이 위를 문질러 그리거나 지우세요.',body:'',save:!box?running?'도안을 만드는 중입니다.':'그려진 선이 없습니다. 다듬기에서 세부 묘사를 올리거나 다른 사진을 넣어 보세요.':`그림 크기 가로 ${c.toFixed(1)}cm, 세로 ${d.toFixed(1)}cm${box&&(box.w<.97||box.h<.97)?` (여백까지 ${a.toFixed(1)} × ${b.toFixed(1)}cm)`:''}`,jobs:''}[tab];
   $('info').textContent=[note,say].filter(Boolean).join(' ');
   if(W&&tab==='body'&&scaled()){const[w,h]=real(inkBox(bodyArt())),e=document.createElement('b');e.textContent=`가로 ${w.toFixed(1)}cm × 세로 ${h.toFixed(1)}cm`;$('info').append(e)}
 }
@@ -739,9 +745,9 @@ function ui(){
   view.classList.toggle('live',!!cropping||tab==='draw'||tab==='body');view.classList.toggle('move',!!cropping||tab==='body'||(tab==='draw'&&tool==='text'));
   if(W){const[a,b]=fit(),p=plan(a,b),n=p.cols*p.rows;
     info();
-    $('a4').disabled=a>19||b>26.4;
-    $('tileinfo').textContent=n>1?`이 크기는 A4 ${n}장입니다(가로 ${p.cols}장, 세로 ${p.rows}장${p.land?', 종이를 눕혀서':''}). 장마다 1cm씩 겹치고 맞춤 표시가 들어갑니다. 인쇄할 때 '실제 크기(100%)'를 고르세요.`:'이 크기는 A4 한 장에 들어갑니다. 가로 길이를 키우면 여러 장으로 나뉩니다.';
-    $('pdf').hidden=n<2;const pg=n>1?n:0;if($('pages').dataset.n!==String(pg)){$('pages').dataset.n=pg;$('pages').innerHTML=Array.from({length:pg},(_,i)=>`<button data-page="${i}">${i+1}번 장</button>`).join('')}
+    $('a4').disabled=n>1;
+    $('tileinfo').textContent=n>1?`이 크기는 A4 ${n}장입니다(가로 ${p.cols}장, 세로 ${p.rows}장${p.land?', 종이를 눕혀서':''}). 장마다 1cm씩 겹치고 맞춤 표시가 들어갑니다. 인쇄할 때 '실제 크기(100%)'를 고르세요.`:`이 크기는 A4 한 장에 들어갑니다${p.land?'(종이를 눕혀서)':''}. 인쇄할 때 '실제 크기(100%)'를 고르고, 종이의 5cm 눈금을 자로 확인하세요. 가로 길이를 키우면 여러 장으로 나뉩니다.`;
+    $('pdf').textContent=n>1?'전체를 PDF 한 파일로':'A4 한 장을 PDF로 저장';const pg=n>1?n:0;if($('pages').dataset.n!==String(pg)){$('pages').dataset.n=pg;$('pages').innerHTML=Array.from({length:pg},(_,i)=>`<button data-page="${i}">${i+1}번 장</button>`).join('')}
   }
   try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}
 }
@@ -775,13 +781,20 @@ function cut(next){ // apply a crop, carrying strokes and letters along
   ink=null;marks=null;artCache=null;layer.width=W;layer.height=H;
 }
 function setImage(c,isSample){full=c;W=H=0;ops=[];undone=[];texts=[];sel=-1;curId=null;lastAr=null;$('jobname').value='';$('text').value='';cropping=null;sample=isSample;showOrig=false;note='';cut({x:0,y:0,w:1,h:1});redo();jobsUi()}
-function load(f,then){
-  if(!f)return;const url=URL.createObjectURL(f),im=new Image(),end=()=>URL.revokeObjectURL(url);
-  im.onload=()=>{then(im);end()};
-  im.onerror=()=>{end();note='이 파일은 열 수 없습니다. JPG나 PNG 사진으로 넣어 주세요.';ui()};
-  im.src=url;
+const dataUrl=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=()=>no(f.error);f.readAsDataURL(b)});
+// Photos the page cannot open itself (HEIC from an iPhone): the Android app (1.7 and later) turns them into JPEG with the phone's own decoder
+async function phoneJpeg(f){
+  const A=window.TattooApp;if(!A||!A.toJpeg||f.size>4e7)return null;
+  try{const u=await dataUrl(f),j=A.toJpeg(u.slice(u.indexOf(',')+1));return j?new File([Uint8Array.from(atob(j),c=>c.charCodeAt(0))],'photo.jpg',{type:'image/jpeg'}):null}catch{return null}
 }
-const loadPhoto=f=>load(f,im=>{tab='design';setImage(shrink(im,im.naturalWidth,im.naturalHeight,2400),false)});
+function load(f,then,again){
+  if(!f)return;const url=URL.createObjectURL(f),im=new Image(),end=()=>URL.revokeObjectURL(url);
+  const bad=async()=>{end();const j=again?null:await phoneJpeg(f);if(j){load(j,then,true);return}
+    note=/hei[cf]$/i.test(f.name)||/hei[cf]/i.test(f.type)?'아이폰 사진 형식(HEIC)은 여기에서 열 수 없습니다. JPG로 바꾸거나 화면을 캡처해서 넣어 주세요.':'이 파일은 열 수 없습니다. JPG나 PNG 사진으로 넣어 주세요.';ui()};
+  im.onload=()=>{if(!im.naturalWidth){bad();return}then(im);end()};
+  im.onerror=bad;im.src=url;
+}
+const loadPhoto=f=>load(f,im=>{tab='design';st.mirror=false;setImage(shrink(im,im.naturalWidth,im.naturalHeight,2400),false)});
 const loadBody=f=>load(f,im=>{body=shrink(im,im.naturalWidth,im.naturalHeight,2000);ppc=null;tab='body';note='';refresh()});
 function rose(){
   const c=mk(900,1100),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,900,1100);
@@ -806,7 +819,7 @@ async function pdf(count,page){
   const parts=[],at=[];let len=0;const add=p=>{const b=typeof p==='string'?new TextEncoder().encode(p):p;parts.push(b);len+=b.length},obj=(n,s)=>{at[n]=len;add(n+' 0 obj\n'+s)};
   add('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>\nendobj\n');
   obj(2,`<</Type/Pages/Count ${count}/Kids[${Array.from({length:count},(_,i)=>3+i*3+' 0 R').join(' ')}]>>\nendobj\n`);
-  for(let i=0;i<count;i++){const c=page(i),j=new Uint8Array(await(await blobOf(c,'image/jpeg',.92)).arrayBuffer()),n=3+i*3,[w,h]=c.width>c.height?[841.89,595.28]:[595.28,841.89],s=`q ${w} 0 0 ${h} 0 0 cm /I Do Q`;
+  for(let i=0;i<count;i++){if(count>1){note=`파일을 만드는 중입니다(${count}장 중 ${i+1}장).`;ui();await wait(20)}const c=page(i),j=new Uint8Array(await(await blobOf(c,'image/jpeg',.92)).arrayBuffer()),n=3+i*3,[w,h]=c.width>c.height?[841.89,595.28]:[595.28,841.89],s=`q ${w} 0 0 ${h} 0 0 cm /I Do Q`;
     obj(n,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Resources<</XObject<</I ${n+1} 0 R>>>>/Contents ${n+2} 0 R>>\nendobj\n`);
     obj(n+1,`<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>\nstream\n`);add(j);add('\nendstream\nendobj\n');
     obj(n+2,`<</Length ${s.length}>>\nstream\n${s}\nendstream\nendobj\n`);c.width=c.height=1}
@@ -816,11 +829,11 @@ async function pdf(count,page){
 let dl=null;const hosted=!!window.claude;
 if(hosted)Promise.resolve(window.claude.use('downloads')).then(d=>{dl=d},()=>{});
 async function save(make,name){
-  note='파일을 만드는 중입니다.';ui();await wait(30);
+  note='파일을 만드는 중입니다.';ui();await wait(30);while(running)await wait(80); // a design still being made would be saved blank
   try{
     const data=await make();
     if(window.TattooApp){ // inside the Android app: the app writes the file itself
-      const u=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(data)}),where=window.TattooApp.save(name,data.type,u.slice(u.indexOf(',')+1));
+      const u=await dataUrl(data),where=window.TattooApp.save(name,data.type,u.slice(u.indexOf(',')+1));
       if(!where)throw 0;note=`${where}의 '타투 도안'에 저장했습니다.`;ui();return}
     if(dl)await dl.save({filename:name,data});
     else if(hosted){note='지금은 저장 기능을 쓸 수 없습니다. 잠시 뒤 다시 눌러 주세요.';ui();return}
@@ -846,7 +859,7 @@ function plan(a,b){
 function ruler(x,X,Y){x.fillStyle='#555';x.font='32px sans-serif';x.textAlign='left';x.fillRect(X,Y,5*D,3);for(let i=0;i<=5;i++)x.fillRect(X+i*D,Y-13,3,29);x.fillText('5cm',X+5*D+16,Y+12)}
 function sheet(i,art){
   const[a,b]=fit(),p=plan(a,b),c=i%p.cols,r=i/p.cols|0,X=c*(p.U-1),Y=r*(p.V-1),w=Math.min(p.U,a-X),h=Math.min(p.V,b-Y),o=mk(p.land?3508:2480,p.land?2480:3508),x=o.getContext('2d'),M=D;
-  x.fillStyle='#fff';x.fillRect(0,0,o.width,o.height);x.drawImage(piece(art,X,Y,w,h),M,M);
+  x.fillStyle='#fff';x.fillRect(0,0,o.width,o.height);const q0=piece(art,X,Y,w,h);x.drawImage(q0,M,M);q0.width=q0.height=1;
   x.strokeStyle='#2a8fd0';x.lineWidth=2;x.setLineDash([16,12]);
   const ln=(x0,y0,x1,y1)=>{x.beginPath();x.moveTo(M+x0*D,M+y0*D);x.lineTo(M+x1*D,M+y1*D);x.stroke()};
   const L=c>0,R=c<p.cols-1,T=r>0,B=r<p.rows-1;
@@ -859,10 +872,14 @@ function sheet(i,art){
   const q=26,mx=o.width-M-p.cols*q;for(let v=0;v<p.rows;v++)for(let u=0;u<p.cols;u++){const Z=F+30-(p.rows-v)*q;x.strokeStyle='#333';x.fillStyle=u===c&&v===r?'#ff5b4a':'#fff';x.fillRect(mx+u*q,Z,q,q);x.strokeRect(mx+u*q,Z,q,q)}
   return o;
 }
-$('save').onclick=()=>{const[a,b]=fit(),dp=Math.min(D,Math.sqrt(16e6/(a*b)));save(()=>png(piece(finished(),0,0,a,b,dp),dp),'tattoo-design.png')};
-$('a4').onclick=()=>save(()=>{const[a,b]=fit(),s=piece(finished(),0,0,a,b),c=mk(2480,3508),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,2480,3508);x.drawImage(s,(2480-s.width)/2,(3508-s.height)/2-50);ruler(x,120,3430);return png(c,D)},'tattoo-design-a4.png');
-$('pdf').onclick=()=>{const p=plan(...fit()),art=finished();save(()=>pdf(p.cols*p.rows,i=>sheet(i,art)),'tattoo-design-a4-pages.pdf')};
-$('pages').onclick=e=>{const b=e.target.closest('button');if(b)save(()=>png(sheet(+b.dataset.page,finished()),D),`tattoo-design-page-${+b.dataset.page+1}.png`)};
+// One A4 with the design in the middle, the paper laid whichever way it fits
+function onePage(){const[a,b]=fit(),s=piece(finished(),0,0,a,b),c=plan(a,b).land?mk(3508,2480):mk(2480,3508),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(s,(c.width-s.width)/2,(c.height-s.height)/2-50);ruler(x,120,c.height-78);return c}
+// The time goes in every name: Android refuses a file once about thirty share one name
+const stamp=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,19).replace(/\D/g,'');
+$('save').onclick=()=>{const[a,b]=fit(),dp=Math.min(D,Math.sqrt(16e6/(a*b)));save(()=>png(piece(finished(),0,0,a,b,dp),dp),`tattoo-design-${stamp()}.png`)};
+$('a4').onclick=()=>save(()=>png(onePage(),D),`tattoo-design-a4-${stamp()}.png`);
+$('pdf').onclick=()=>{const p=plan(...fit()),n=p.cols*p.rows;let art;save(()=>pdf(n,n>1?i=>sheet(i,art=art||finished()):onePage),`tattoo-design-a4-${stamp()}.pdf`)};
+$('pages').onclick=e=>{const b=e.target.closest('button');if(b)save(()=>png(sheet(+b.dataset.page,finished()),D),`tattoo-design-page-${+b.dataset.page+1}-${stamp()}.png`)};
 
 /* thin and touching lines */
 let checkNo=0;
@@ -870,7 +887,7 @@ async function runCheck(){
   const no=++checkNo;if(!W||!checking)return;const info=$('checkinfo');info.hidden=false;info.textContent='찾는 중입니다.';await wait(150);if(no!==checkNo)return;
   const[a]=fit(),p=W/a/10,k=Math.min(Math.max(1,3/(Math.min(st.minLine,st.minGap)*p)),Math.max(1,Math.sqrt(3.5e6/(W*H))),4),c=mk(W*k,H*k),x=c.getContext('2d');x.drawImage(finished(),0,0,c.width,c.height);
   const d=pixels(c),on=new Uint8Array(c.width*c.height);for(let i=0;i<on.length;i++)on[i]=d[i*4+3]>127?1:0;
-  const r=await work('check',on,c.width,c.height,st.minLine*p*k,st.minGap*p*k);if(no!==checkNo)return;
+  const r=await work('check',on,c.width,c.height,st.minLine*p*k,st.minGap*p*k).catch(()=>null);if(no!==checkNo)return;if(!r){info.textContent='확인하는 중에 문제가 생겼습니다. 화면에 표시를 다시 눌러 주세요.';return}
   const im=x.createImageData(c.width,c.height);let A=0,B=0;
   for(let i=0;i<r.length;i++)if(r[i]){const t=r[i]===1;t?A++:B++;const o=i*4;im.data[o]=t?255:0;im.data[o+1]=t?60:130;im.data[o+2]=t?40:255;im.data[o+3]=255}
   x.clearRect(0,0,c.width,c.height);x.putImageData(im,0,0);marks=c;
@@ -896,9 +913,10 @@ async function jobsUi(){
 function sure(b,f){const t=b.textContent;let arm=0;const off=()=>{clearTimeout(arm);arm=0;b.textContent=t;b.classList.remove('main')};
   b.onclick=async()=>{if(!arm){b.textContent='한 번 더 누르면 지워집니다';b.classList.add('main');arm=setTimeout(off,4000);return}off();try{await f()}catch{note='지우지 못했습니다.';ui()}}}
 async function saveJob(fresh){
+  while(running)await wait(80);
   try{
     const id=!fresh&&curId||Date.now()+'-'+Math.random().toString(36).slice(2,7),c=mk(160,160),x=c.getContext('2d'),a=finished(),f=160/Math.max(W,H);x.fillStyle='#fff';x.fillRect(0,0,160,160);x.drawImage(a,(160-W*f)/2,(160-H*f)/2,W*f,H*f);
-    const job={id,name:$('jobname').value.trim()||'이름 없는 작업',time:Date.now(),sample,photo:await blobOf(full,'image/jpeg',.93),body:body?await blobOf(body,'image/jpeg',.9):null,crop,st:{...st},ops,texts,pose,ppc,thumb:c.toDataURL('image/png')};
+    const job={id,name:$('jobname').value.trim()||'이름 없는 작업',time:Date.now(),sample,photo:full.jpg||(full.jpg=await blobOf(full,'image/jpeg',.93)),body:body?body.jpg||(body.jpg=await blobOf(body,'image/jpeg',.9)):null,crop,st:{...st},ops,texts,pose,ppc,thumb:c.toDataURL('image/png')};
     await store('readwrite',s=>{s.put(job)});curId=id;note='이 기기에 저장했습니다.';
   }catch{note='저장하지 못했습니다. 기기의 남은 공간을 확인해 주세요.'}
   ui();jobsUi();
@@ -906,12 +924,12 @@ async function saveJob(fresh){
 const image=b=>new Promise((ok,no)=>{const u=URL.createObjectURL(b),im=new Image();im.onload=()=>{ok(shrink(im,im.naturalWidth,im.naturalHeight,2400));URL.revokeObjectURL(u)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('image'))};im.src=u});
 async function openJob(id){
   try{
-    const j=await store('readonly',s=>s.get(id)),p=await image(j.photo),b=j.body?await image(j.body):null;
+    const j=await store('readonly',s=>s.get(id)),p=await image(j.photo),b=j.body?await image(j.body):null;p.jpg=j.photo;if(b)b.jpg=j.body; // kept as they are, so saving again does not wear them down
     Object.assign(st,known(j.st));setImage(p,!!j.sample);cut(j.crop);ops=j.ops;texts=j.texts;body=b;ppc=b&&j.ppc>0?j.ppc:null;pose={...POSE,...j.pose};
     curId=j.id;$('jobname').value=j.name;for(const t of texts)loadFont(t);tab='design';note=`'${j.name}' 작업을 열었습니다.`;redo();jobsUi();
   }catch{note='이 작업을 열지 못했습니다.';ui()}
 }
-$('keep').onclick=()=>{keep=!keep;try{localStorage.setItem(KEY+'-keep',keep?'1':'0')}catch{}note=keep?'켰습니다. 저장 버튼을 눌러야 작업이 남습니다.':'껐습니다. 이미 저장한 작업이 있으면 이어 하기에서 지울 수 있습니다.';ui();jobsUi()};
+$('keep').onclick=()=>{keep=!keep;if(keep&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});try{localStorage.setItem(KEY+'-keep',keep?'1':'0')}catch{}note=keep?'켰습니다. 저장 버튼을 눌러야 작업이 남습니다.':'껐습니다. 이미 저장한 작업이 있으면 이어 하기에서 지울 수 있습니다.';ui();jobsUi()};
 $('jobsave').onclick=()=>saveJob(false);$('jobcopy').onclick=()=>saveJob(true);
 sure($('joball'),async()=>{await store('readwrite',s=>{s.clear()});curId=null;note='저장한 작업을 모두 지웠습니다.';ui();jobsUi()});
 
@@ -919,7 +937,7 @@ sure($('joball'),async()=>{await store('readwrite',s=>{s.clear()});curId=null;no
 const pickFile=(id,f)=>$(id).onchange=e=>{f(e.target.files[0]);e.target.value=''};pickFile('file',loadPhoto);pickFile('bodyfile',loadBody);
 const choose=(id,k,f)=>$(id).onclick=e=>{const b=e.target.closest('button');if(b)f(b.dataset[k])};
 const pickText=i=>{sel=i;$('text').value=texts[i]?texts[i].t:''};
-choose('tabs','tab',v=>{tab=v;note='';if(v!=='body'&&cam){stopCam();liveSay('')}if(v==='jobs')jobsUi();refresh();if(v==='save'&&checking&&!marks)runCheck()});
+choose('tabs','tab',v=>{tab=v;note='';if(v!=='body'&&(cam||camWait)){stopCam();liveSay('')}if(v==='jobs')jobsUi();refresh();if(v==='save'&&checking&&!marks)runCheck()});
 choose('modes','mode',v=>{st.mode=v;showOrig=false;redo()});
 choose('colors','color',v=>{st.color=v;showOrig=false;ui();recolor()});
 choose('tools','tool',v=>{tool=v;if(v==='text'&&sel<0&&texts.length)pickText(0);refresh()});
@@ -955,8 +973,9 @@ $('camshot').onclick=()=>{const w=video.videoWidth,h=video.videoHeight;if(!w)ret
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&cam){stopCam();liveSay('화면을 벗어나서 카메라를 껐습니다.');refresh()}});
 for(const b of $('grip').children)if(b.dataset.grip)b.onclick=()=>{grip=b.dataset.grip;refresh()};
 $('posereset').onclick=()=>{pose={...POSE};refresh()};
-// The time goes in the name: Android refuses a file once about thirty share one name
-const bodySave=()=>save(()=>{const c=mk(body.width,body.height),x=c.getContext('2d');const a=finished();x.drawImage(body,0,0);placed(x,c.width,c.height,a);const u=Math.max(c.width,c.height)/430;if(scaled())sizeMarks(x,c.width,c.height,u,a);appMark(x,c.width,c.height,u);return blobOf(c,'image/jpeg',.93)},`tattoo-${new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,19).replace(/\D/g,'')}.jpg`);
+// The Android app (1.7 and later) asks here first when back is pressed: true means something was open and is closed now
+window.appBack=()=>{if(cropping){$('cropno').click();return true}if(cam||camWait){stopCam();liveSay('');refresh();return true}return false};
+const bodySave=()=>save(()=>{const c=mk(body.width,body.height),x=c.getContext('2d');const a=bodyArt();x.drawImage(body,0,0);placed(x,c.width,c.height,a);const u=Math.max(c.width,c.height)/430;if(scaled())sizeMarks(x,c.width,c.height,u,a);appMark(x,c.width,c.height,u);return blobOf(c,'image/jpeg',.93)},`tattoo-${stamp()}.jpg`);
 $('bodysave').onclick=()=>bodySave();
 // A shot is kept at once, as it looked; changes made later need the save button
 async function keepShot(){await bodySave();if(!note.includes('못했습니다')){note=(window.TattooApp?'촬영해서 사진첩에 저장했습니다.':'촬영해서 저장했습니다.')+' 고친 뒤에는 다시 저장하세요.';ui()}}
@@ -976,13 +995,13 @@ view.onpointerdown=e=>{
   if(tab==='body'&&!cropping){act=ptr.size===2?{k:'pinch',s:pinch(),pose:{...pose}}:{k:'pose',p,pose:{...pose}};return}
   if(ptr.size>1)return;
   if(cropping){const c=cropping,w=view.width,h=view.height,s=26*perPx(),n=(v,a,b)=>Math.abs(v-a)<s&&Math.abs(v-a)<=Math.abs(v-b)?-1:Math.abs(v-b)<s?1:0;
-    if(p[0]>c.x*w-s&&p[0]<(c.x+c.w)*w+s&&p[1]>c.y*h-s&&p[1]<(c.y+c.h)*h+s)act={k:'crop',p,c:{...c},h:n(p[0],c.x*w,(c.x+c.w)*w),v:n(p[1],c.y*h,(c.y+c.h)*h)};return}
-  if(tool==='text'){const i=hit(...p);pickText(i);if(i>=0)act={k:'text',p,x:texts[i].x,y:texts[i].y};refresh();return}
+    if(p[0]>c.x*w-s&&p[0]<(c.x+c.w)*w+s&&p[1]>c.y*h-s&&p[1]<(c.y+c.h)*h+s)act={k:'crop',id:e.pointerId,p,c:{...c},h:n(p[0],c.x*w,(c.x+c.w)*w),v:n(p[1],c.y*h,(c.y+c.h)*h)};return}
+  if(tool==='text'){const i=hit(...p);pickText(i);if(i>=0)act={k:'text',id:e.pointerId,p,x:texts[i].x,y:texts[i].y};refresh();return}
   const s={t:tool,r:st.brush/2*perPx()*(tool==='erase'?2:.6),p:[st.mirror?[W-p[0],p[1]]:p]};ops.push(s);undone=[];act={k:'draw',id:e.pointerId,s,n:1};stroke(layer.getContext('2d'),s);marks=null;refresh();
 };
 view.onpointermove=e=>{
-  if(!ptr.has(e.pointerId)||!act)return;const p=at(e);ptr.set(e.pointerId,p);const w=view.width,h=view.height;
-  if(act.k==='draw'){if(act.id!==e.pointerId)return;const ev=e.getCoalescedEvents?e.getCoalescedEvents():[],s=act.s;for(const q of ev.length?ev:[e]){const[a,b]=at(q);s.p.push(st.mirror?[W-a,b]:[a,b])}stroke(layer.getContext('2d'),s,act.n);act.n=s.p.length;paint();return}
+  if(!ptr.has(e.pointerId)||!act)return;const p=at(e);ptr.set(e.pointerId,p);if(act.id!=null&&act.id!==e.pointerId)return;const w=view.width,h=view.height;
+  if(act.k==='draw'){const ev=e.getCoalescedEvents?e.getCoalescedEvents():[],s=act.s;for(const q of ev.length?ev:[e]){const[a,b]=at(q);s.p.push(st.mirror?[W-a,b]:[a,b])}stroke(layer.getContext('2d'),s,act.n);act.n=s.p.length;paint();return}
   if(act.k==='pinch'){if(ptr.size>1){const n=pinch(),o=act.s,q=act.pose;setSize(q.s*n.d/o.d);pose.r=turn(q.r+n.a-o.a);pose.x=clamp(q.x+(n.m[0]-o.m[0])/w,0,1);pose.y=clamp(q.y+(n.m[1]-o.m[1])/h,0,1);refresh()}return}
   const dx=p[0]-act.p[0],dy=p[1]-act.p[1];
   if(act.k==='text'&&texts[sel]){const t=texts[sel];t.x=clamp(act.x+dx,0,W);t.y=clamp(act.y+dy,0,H);marks=null;paint()}
@@ -1003,6 +1022,8 @@ P.ondrop=e=>{e.preventDefault();P.classList.remove('drop');take(e.dataTransfer.f
 addEventListener('paste',e=>{const f=[...e.clipboardData.files][0];if(f)take(f)});
 const ro=new ResizeObserver(()=>paint());ro.observe(P);
 rose();sizesUi();
+// Letter shapes come after the page, so a slow network never leaves a blank screen; letters already drawn are redone then
+{const l=$('webfonts'),go=()=>{l.media='all';for(const t of texts)loadFont(t);if(document.fonts)Promise.all(['400 15px "Black Han Sans"','600 14px "IBM Plex Sans KR"'].map(f=>document.fonts.load(f,'타투 도안 만들기 가로 세로 0123456789.cm'))).then(()=>{artCache=null;paint()},()=>{})};if(l.sheet)go();else l.onload=go}
 // Letters typed before a page update come back; photos are never kept without the switch above
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({texts,text:$('text').value}));
