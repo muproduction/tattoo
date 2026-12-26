@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta name="made" content="2026122501"><!-- 날짜와 순번. 화면을 고칠 때마다 올린다 -->
+<meta name="made" content="2026122601"><!-- 날짜와 순번. 화면을 고칠 때마다 올린다 -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>타투 도안 만들기</title>
 <meta name="claude:search" content="사진을 넣으면 타투 도안으로 바꿔 주는 도구. 라인, 블랙워크, 도트, 빗금, 음영을 미리보기로 비교해 고르고, 펜과 지우개와 글자로 다듬고, 몸 사진이나 실시간 카메라 화면에 얹어 본 뒤 실제 크기 PNG나 여러 장짜리 A4로 저장한다. 위는 흰 종이, 아래는 먹색 도구판에 주홍 버튼이 있는 모양. Photo to tattoo stencil maker, tattoo flash generator, tattoo try-on.">
@@ -164,7 +164,7 @@ html.arapp{color-scheme:light;background:none}.arapp body{background:none}.arapp
 </style></head><body>
 <main>
 <header><h1>타투 도안 만들기</h1></header>
-<div id="stage"><div id="paper"><canvas id="view" role="img" aria-label="타투 도안 미리보기"></canvas><p id="hint" hidden></p><span id="busy" hidden>만드는 중</span></div></div>
+<div id="stage"><div id="paper"><canvas id="view" role="img" aria-label="타투 도안 그림"></canvas><p id="hint" hidden></p><span id="busy" hidden>만드는 중</span></div></div>
 <div id="side">
 <div id="cropbar" hidden><h2>사진 자르기</h2><p>밝은 네모의 모서리나 변을 끌어 남길 부분을 맞추세요. 네모 안쪽을 끌면 통째로 움직입니다.</p>
 <div class="row"><button id="cropok" class="main">이대로 자르기</button><button id="cropall">전체 사진으로</button><button id="cropno">취소</button></div></div>
@@ -196,7 +196,7 @@ html.arapp{color-scheme:light;background:none}.arapp body{background:none}.arapp
 <ul class="notes"><li>밝은 곳에서 30~50cm 떨어져 천천히 움직이세요.</li><li>놓은 도안은 몸을 따라가지 않습니다.</li><li>잰 크기는 어림값이니 자로 확인하세요.</li><li>사진과 카메라 화면은 밖으로 보내지 않습니다.</li></ul></div>
 <p id="argoogle" hidden>이 앱은 Google에서 제공하는 <a href="https://play.google.com/store/apps/details?id=com.google.ar.core" target="_blank" rel="noopener">Google Play Services for AR</a>(ARCore)로 작동하며, <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a>이 적용됩니다.</p></section>
 <section data-label="잰 크기" id="sizepage" hidden><h2>잰 크기</h2><div id="sizes"></div></section>
-<section data-label="몸 사진"><h2>몸 사진</h2>
+<section data-label="몸 사진"><h2>몸에 미리보기</h2>
 <div class="row"><label class="pick main" id="bodypick"><span>몸 사진 넣기</span><input id="bodyfile" type="file" accept="image/*"></label><button id="bodysave" aria-label="합친 사진 저장"></button></div>
 <div id="fit"><div class="row" id="grip" role="group" aria-label="끌어서 할 일"><button data-grip="move">옮기기</button><button data-grip="tilt">기울이기</button><button data-grip="bend">휘기</button><button id="posereset" aria-label="도안 위치와 모양을 처음으로">리셋</button></div>
 <div id="bodysl"></div></div></section>
@@ -456,7 +456,7 @@ function serve(post){
 <script>
 {
 const $=id=>document.getElementById(id), KEY='tattoo-stencil-v1';
-const TABS=[['design','도안'],['draw','손질'],['body','사진 넣기'],['save','저장'],['jobs','작업함']];
+const TABS=[['design','도안'],['draw','손질'],['body','미리보기'],['save','저장'],['jobs','작업함']];
 const MODES=[['line','라인'],['black','블랙워크'],['dot','도트'],['hatch','빗금'],['shade','음영']];
 const COLORS=[['#111111','검정'],['#4327a8','보라'],['#b3191f','빨강']];
 const TOOLS=[['pen','펜'],['erase','지우개'],['text','글자 옮기기']];
@@ -757,7 +757,7 @@ function sizesUi(){$('sizepage').hidden=!sizes.length;$('sizes').replaceChildren
   u.onclick=()=>{const o=inkBox(bodyArt());if(!o)return;fillArea(r,o,0);const[a,b]=real(o);note=`도안을 가로 ${a.toFixed(1)} × 세로 ${b.toFixed(1)}cm로 맞췄습니다.`;refresh()};
   sure(x,()=>{sizes=sizes.filter(q=>q!==r);keepSizes();sizesUi()});return d}))}
 $('arsave').onclick=()=>{const a=ar;if(!a||!a.area)return;if(a.kept!==a.area||!sizes.includes(a.rec)){a.rec={...a.area,t:Date.now()};a.kept=a.area;sizes=[a.rec,...sizes].slice(0,20)}
-  a.said=keepSizes()?'크기를 저장했습니다. 사진 넣기의 잰 크기에서 볼 수 있습니다.':'이 기기에서는 크기를 저장할 수 없습니다.';sizesUi();arUi()};
+  a.said=keepSizes()?'크기를 저장했습니다. 미리보기의 잰 크기에서 볼 수 있습니다.':'이 기기에서는 크기를 저장할 수 없습니다.';sizesUi();arUi()};
 const what=()=>cropping?'crop':tab==='body'?(cam?'live':'body'):tab==='design'&&showOrig?'orig':'design';
 // Room for the picture, measured only when it may have changed
 let PW=0,PH=0;const room=()=>{const p=$('paper');PW=p.clientWidth;PH=p.clientHeight};
